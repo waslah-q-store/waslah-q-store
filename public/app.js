@@ -1035,7 +1035,6 @@ function customerGateHtml() {
           </div>
           <button class="btn primary customer-gate-submit" type="submit" ${state.customerAuthBusy || state.mode !== 'supabase' ? 'disabled' : ''}>${state.customerAuthBusy ? 'جاري إرسال الكود...' : 'إرسال كود واتساب'}</button>
         </form>`}
-      <button class="customer-admin-link" type="button" data-action="customer-admin">دخول الإدارة</button>
     </section>
   </main>`;
 }
