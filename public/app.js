@@ -529,6 +529,10 @@ async function uploadImageToStorage(dataUrl) {
 }
 
 
+function currentTheme(){try{return localStorage.getItem('waslahQTheme')==='dark'?'dark':'light'}catch{return 'light'}}
+function applyTheme(theme){document.documentElement.dataset.theme=theme;try{localStorage.setItem('waslahQTheme',theme)}catch{}}
+applyTheme(currentTheme());
+function themeToggleHtml(){const dark=currentTheme()==='dark';return `<button class="icon-btn theme-toggle" data-action="theme-toggle" aria-label="${dark?'الثيم الفاتح':'الثيم الداكن'}" title="${dark?'الثيم الفاتح':'الثيم الداكن'}">${dark?'☀':'☾'}</button>`}
 function headerHtml() {
   const s = state.settings;
   const storeName = esc(s.storeName || 'متجر وصلة Q').replace(/Q/g, '<b>Q</b>');
@@ -544,7 +548,7 @@ function headerHtml() {
           </span>
         </button>
         <div class="header-actions">
-          <button class="icon-btn" data-action="nav" data-view="search" aria-label="بحث">⌕</button>
+          ${themeToggleHtml()}<button class="icon-btn" data-action="nav" data-view="search" aria-label="بحث">⌕</button>
           ${state.customerAuthenticated ? `<span class="customer-chip" title="حساب العميل"><span aria-hidden="true">●</span><span class="customer-phone">${esc(customerPhoneDisplay(state.customerPhone))}</span></span><button class="btn header-btn" data-action="customer-logout">خروج العميل</button>` : ''}
           <button class="btn header-btn admin-header-btn" data-action="nav" data-view="admin"><span aria-hidden="true">⚙</span><span>لوحة التحكم</span></button>
         </div>
@@ -2448,7 +2452,10 @@ document.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   const id = target.dataset.id ? Number(target.dataset.id) : null;
 
-  if (action === 'customer-admin') {
+  if (action === 'theme-toggle') {
+    applyTheme(currentTheme()==='dark'?'light':'dark');
+    render();
+  } else if (action === 'customer-admin') {
     state.view = 'admin';
     state.detail = null;
     if (SUPABASE_CONFIGURED && !state.authFlow) {
