@@ -1,0 +1,1 @@
+{"description":"متجر وصلة Q مع لوحة تحكم وقاعدة بيانات JSON","engines":{"node":">=18"},"main":"server.js","name":"waslah-q-full-store","private":true,"scripts":{"check":"node --check server.js && node --check public/app.js","start":"node server.js"},"version":"1.0.0"}
