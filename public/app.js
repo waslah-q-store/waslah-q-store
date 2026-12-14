@@ -14,17 +14,30 @@ const OPERATORS = [
 ];
 const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام' };
 const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم التواصل', completed: 'مكتمل', cancelled: 'ملغي' };
+const DEFAULT_FONT_FAMILY = 'system';
+const SYSTEM_FONT_STACK = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif';
+const FONT_FAMILIES = [
+  { value: 'system', label: 'الخط الحالي للنظام', family: '', weights: '' },
+  { value: 'cairo', label: 'Cairo — القاهرة', family: 'Cairo', weights: '400;600;700;800' },
+  { value: 'tajawal', label: 'Tajawal — تجوّل', family: 'Tajawal', weights: '400;500;700;800' },
+  { value: 'ibm-plex-sans-arabic', label: 'IBM Plex Sans Arabic', family: 'IBM Plex Sans Arabic', weights: '400;500;600;700' },
+  { value: 'rubik', label: 'Rubik — روبيك', family: 'Rubik', weights: '400;500;600;700' },
+  { value: 'almarai', label: 'Almarai — المراعي', family: 'Almarai', weights: '400;700;800' },
+  { value: 'noto-kufi-arabic', label: 'Noto Kufi Arabic — كوفي', family: 'Noto Kufi Arabic', weights: '400;600;700;800' }
+];
+const FONT_FAMILY_VALUES = FONT_FAMILIES.map((font) => font.value);
 
 function seedDb() {
   const now = '2026-12-14T00:00:00.000Z';
   return {
-    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', fontScale: 1 },
+    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', fontScale: 1, fontFamily: DEFAULT_FONT_FAMILY },
     products: [
       { id: 1, name: 'STC', operator: 'STC', category: 'router', price: 299, compareAt: null, stock: 10, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
       { id: 2, name: 'Zain', operator: 'Zain', category: 'router', price: 239, compareAt: null, stock: 2, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
       { id: 3, name: 'Zain 186', operator: 'Zain', category: 'router', price: 186, compareAt: null, stock: 10, trackStock: true, status: 'published', description: '', features: '', details: '186 ريالاً شهرياً، والشهر الأول 275 ريالاً شاملاً نقل الملكية. الشريحة فقط بدون راوتر. إنترنت لا محدود بدون استخدام عادل، يعمل في الجوال والراوترات المتنقلة، مسبق الدفع وصالح لمدة 30 يوماً.', imageUrl: 'public/assets/zain-186.webp', featured: false, sortOrder: 0, createdAt: now, updatedAt: now }
     ],
     offers: [],
+    banners: [],
     requests: [],
     nextIds: { product: 4, offer: 1, request: 1 }
   };
@@ -46,6 +59,8 @@ const state = {
   settings: seedDb().settings,
   products: [],
   offers: [],
+  banners: [],
+  bannerIndex: 0,
   dashboard: null,
   view: 'home',
   filter: 'all',
@@ -55,6 +70,15 @@ const state = {
   requestPreset: { type: 'coverage', productId: '', offerId: '', operator: 'STC' },
   adminAuthenticated: false,
   adminUser: null,
+  customerAuthenticated: false,
+  customerPhone: '',
+  customerSessionToken: '',
+  customerAuthStep: 'phone',
+  customerAuthPhone: '',
+  customerAuthError: '',
+  customerAuthMessage: '',
+  customerAuthBusy: false,
+  customerOtpResendAt: 0,
   session: null,
   authFlow: null,
   authMessage: '',
@@ -62,7 +86,8 @@ const state = {
   loadError: '',
   adminTab: 'overview',
   editingProduct: null,
-  editingOffer: null
+  editingOffer: null,
+  editingBanner: null
 };
 
 const app = document.getElementById('app');
@@ -83,6 +108,41 @@ function applyFontScale(value) {
   const scale = normalizeFontScale(value);
   document.documentElement.style.setProperty('--font-scale', String(scale));
   return scale;
+}
+function normalizeFontFamily(value) {
+  const normalized = String(value || '').trim().toLowerCase();
+  return FONT_FAMILY_VALUES.includes(normalized) ? normalized : DEFAULT_FONT_FAMILY;
+}
+function fontFamilyOption(value) {
+  const normalized = normalizeFontFamily(value);
+  return FONT_FAMILIES.find((font) => font.value === normalized) || FONT_FAMILIES[0];
+}
+function fontFamilyStack(value) {
+  const option = fontFamilyOption(value);
+  return option.family ? `"${option.family}",${SYSTEM_FONT_STACK}` : SYSTEM_FONT_STACK;
+}
+const loadedFontFamilies = new Set();
+function ensureFontFamilyLoaded(value) {
+  const option = fontFamilyOption(value);
+  if (!option.family || loadedFontFamilies.has(option.value) || typeof document === 'undefined' || !document.head) return option.value;
+  loadedFontFamilies.add(option.value);
+  const family = encodeURIComponent(option.family).replace(/%20/g, '+');
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${family}:wght@${option.weights}&display=swap`;
+  link.dataset.waslahFont = option.value;
+  document.head.appendChild(link);
+  return option.value;
+}
+function loadAllFontFamilies() {
+  FONT_FAMILIES.forEach((font) => ensureFontFamilyLoaded(font.value));
+}
+function applyFontFamily(value) {
+  const normalized = normalizeFontFamily(value);
+  ensureFontFamilyLoaded(normalized);
+  document.documentElement.style.setProperty('--font-family', fontFamilyStack(normalized));
+  document.documentElement.dataset.fontFamily = normalized;
+  return normalized;
 }
 function money(value) {
   if (value === null || value === undefined || value === '') return '';
@@ -135,6 +195,66 @@ function loadSession() {
     if (parsed && parsed.access_token) { state.session = parsed; state.adminUser = parsed.user || null; }
   } catch {}
 }
+const CUSTOMER_SESSION_KEY = 'waslahQCustomerSessionV1';
+let customerOtpCountdownTimer = null;
+
+function loadCustomerSessionToken() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CUSTOMER_SESSION_KEY) || 'null');
+    if (parsed && typeof parsed.token === 'string' && /^[0-9a-f]{64}$/.test(parsed.token)) {
+      state.customerSessionToken = parsed.token;
+      state.customerPhone = String(parsed.phone || '');
+    }
+  } catch {}
+}
+function saveCustomerSession(token, phone) {
+  state.customerSessionToken = token || '';
+  state.customerPhone = phone || '';
+  state.customerAuthenticated = Boolean(token);
+  if (token) localStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify({ token, phone: phone || '' }));
+  else localStorage.removeItem(CUSTOMER_SESSION_KEY);
+}
+function normalizeCustomerPhone(value) {
+  let phone = String(value || '').replace(/[^0-9]/g, '');
+  if (phone.startsWith('00')) phone = phone.slice(2);
+  if (/^05[0-9]{8}$/.test(phone)) phone = `966${phone.slice(1)}`;
+  else if (/^5[0-9]{8}$/.test(phone)) phone = `966${phone}`;
+  if (!/^[1-9][0-9]{7,14}$/.test(phone) || (phone.startsWith('966') && !/^9665[0-9]{8}$/.test(phone))) {
+    throw new Error('أدخل رقم جوال صحيحاً بصيغة سعودية أو دولية.');
+  }
+  return phone;
+}
+function customerPhoneDisplay(phone) {
+  const normalized = String(phone || '').replace(/[^0-9]/g, '');
+  return normalized ? `+${normalized}` : '';
+}
+function customerRpcError(error, fallback) {
+  const message = String(error && error.message ? error.message : '');
+  if (/request_customer_phone_otp|verify_customer_phone_otp|validate_customer_session|revoke_customer_session|get_customer_otp_delivery_status|PGRST202|Could not find the function/i.test(message)) {
+    return 'خدمة دخول العملاء غير مفعّلة بعد. حاول لاحقاً أو تواصل مع المتجر.';
+  }
+  if (/[\u0600-\u06FF]/.test(message)) return message;
+  return fallback;
+}
+async function validateCustomerSession() {
+  state.customerAuthenticated = false;
+  if (!SUPABASE_CONFIGURED || !state.customerSessionToken) return false;
+  try {
+    const result = await sbFetch('/rest/v1/rpc/validate_customer_session', {
+      method: 'POST',
+      body: { p_session_token: state.customerSessionToken }
+    });
+    if (result && result.valid) {
+      state.customerAuthenticated = true;
+      state.customerPhone = String(result.phone || state.customerPhone || '');
+      saveCustomerSession(state.customerSessionToken, state.customerPhone);
+      return true;
+    }
+  } catch {}
+  saveCustomerSession('', '');
+  return false;
+}
+
 function cleanAuthHash() {
   try { history.replaceState(null, '', `${location.pathname}${location.search}`); } catch {}
 }
@@ -220,7 +340,7 @@ function rest(table, query = '') {
 // Row mappers: database snake_case <-> UI camelCase
 function mapSettings(r) {
   if (!r) return seedDb().settings;
-  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale) };
+  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family) };
 }
 function mapProduct(r) {
   return { id: r.id, name: r.name, operator: r.operator, category: r.category, price: Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), stock: r.stock, trackStock: r.track_stock, status: r.status, description: r.description || '', features: r.features || '', details: r.details || '', imageUrl: r.image_url || '', featured: r.featured, sortOrder: r.sort_order, createdAt: r.created_at, updatedAt: r.updated_at };
@@ -236,6 +356,25 @@ function productToDb(p) {
 }
 function offerToDb(o) {
   return { title: o.title, operator: o.operator, description: o.description, price: o.price, compare_at: o.compareAt, discount_percent: o.discountPercent, image_url: o.imageUrl, product_id: o.productId, status: o.status, starts_at: o.startsAt || null, ends_at: o.endsAt || null, featured: o.featured };
+}
+function mapBanner(r) {
+  return { id: r.id, title: r.title || '', imageUrl: r.image_url || '', productId: r.product_id, linkUrl: r.link_url || '', sortOrder: Number(r.sort_order || 0), isActive: Boolean(r.is_active), createdAt: r.created_at, updatedAt: r.updated_at };
+}
+function bannerToDb(b) {
+  return { title: b.title, image_url: b.imageUrl, product_id: b.productId, link_url: b.linkUrl, sort_order: Math.round(b.sortOrder), is_active: b.isActive };
+}
+function safeBannerLink(value) {
+  const link = String(value || '').trim();
+  if (!link) return '';
+  if (/^#[A-Za-z0-9_-]+$/.test(link)) return link;
+  if (/^\/(?!\/)[^\s]*$/.test(link)) return link;
+  try {
+    const url = new URL(link);
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+  } catch { return ''; }
+}
+function sortedBanners(rows) {
+  return [...(rows || [])].sort((a, b) => (a.sortOrder - b.sortOrder) || (a.id - b.id)).slice(0, 10);
 }
 
 async function ensureFreshSession() {
@@ -270,23 +409,28 @@ async function loadStore() {
     state.mode = 'unconfigured';
     state.settings = seed.settings;
     applyFontScale(state.settings.fontScale);
+  applyFontFamily(state.settings.fontFamily);
     state.products = seed.products;
     state.offers = [];
+    state.banners = [];
     return;
   }
   state.mode = 'supabase';
   if (!state.authFlow && !state.authError) processAuthHash();
   if (!state.authFlow) loadSession();
+  loadCustomerSessionToken();
   try {
     await refreshStore();
   } catch (error) {
     state.loadError = error.message || 'تعذر الاتصال بـ Supabase.';
     state.products = [];
     state.offers = [];
+    state.banners = [];
   }
   if (!state.authFlow) {
     try { await checkAdmin(); } catch { state.adminAuthenticated = false; }
   }
+  await validateCustomerSession();
 }
 
 async function refreshStore() {
@@ -298,8 +442,17 @@ async function refreshStore() {
   ]);
   state.settings = mapSettings(settingsRows && settingsRows[0]);
   applyFontScale(state.settings.fontScale);
+  applyFontFamily(state.settings.fontFamily);
   state.products = (productRows || []).map(mapProduct);
   state.offers = (offerRows || []).map(mapOffer).filter(isOfferActive);
+  try {
+    const bannerRows = await sbFetch(rest('banner_images', 'select=*&is_active=eq.true&order=sort_order.asc,id.asc&limit=10'));
+    state.banners = sortedBanners((bannerRows || []).map(mapBanner).filter((b) => b.imageUrl));
+  } catch {
+    // Before banner_images.sql runs, keep the store working with the coverage hero.
+    state.banners = [];
+  }
+  if (state.bannerIndex >= state.banners.length) state.bannerIndex = 0;
   state.loadError = '';
 }
 
@@ -311,14 +464,22 @@ async function refreshDashboard() {
     sbFetch(rest('offers', 'select=*&order=id.asc'), { auth: true }),
     sbFetch(rest('requests', 'select=*&order=created_at.desc'), { auth: true })
   ]);
+  let bannerRows = [];
+  try {
+    bannerRows = await sbFetch(rest('banner_images', 'select=*&order=sort_order.asc,id.asc&limit=10'), { auth: true });
+  } catch {
+    bannerRows = [];
+  }
   state.dashboard = {
     settings: mapSettings(settingsRows && settingsRows[0]),
     products: (productRows || []).map(mapProduct),
     offers: (offerRows || []).map(mapOffer),
+    banners: sortedBanners((bannerRows || []).map(mapBanner)),
     requests: (requestRows || []).map(mapRequest)
   };
   state.settings = state.dashboard.settings;
   applyFontScale(state.settings.fontScale);
+  applyFontFamily(state.settings.fontFamily);
 }
 
 async function uploadImageToStorage(dataUrl) {
@@ -334,20 +495,83 @@ async function uploadImageToStorage(dataUrl) {
 
 function headerHtml() {
   const s = state.settings;
+  const storeName = esc(s.storeName || 'متجر وصلة Q').replace(/Q/g, '<b>Q</b>');
   return `
     <div class="top-strip"></div>
     <header class="header">
       <div class="header-inner">
-        <button class="logo" data-action="nav" data-view="home" style="border:0;background:transparent;text-align:right;padding:0">
-          ${esc(s.storeName || 'متجر وصلة Q').replace(/Q/g, '<b>Q</b>')}
-          <div class="slogan">${esc(s.slogan || '')}</div>
+        <button class="brand" data-action="nav" data-view="home" aria-label="الرئيسية">
+          <span class="brand-mark" aria-hidden="true">Q</span>
+          <span class="brand-text">
+            <span class="logo">${storeName}</span>
+            <span class="slogan">${esc(s.slogan || '')}</span>
+          </span>
         </button>
         <div class="header-actions">
           <button class="icon-btn" data-action="nav" data-view="search" aria-label="بحث">⌕</button>
-          <button class="btn" data-action="nav" data-view="admin">لوحة التحكم</button>
+          ${state.customerAuthenticated ? `<span class="customer-chip" title="حساب العميل"><span aria-hidden="true">●</span><span class="customer-phone">${esc(customerPhoneDisplay(state.customerPhone))}</span></span><button class="btn header-btn" data-action="customer-logout">خروج العميل</button>` : ''}
+          <button class="btn header-btn admin-header-btn" data-action="nav" data-view="admin"><span aria-hidden="true">⚙</span><span>لوحة التحكم</span></button>
         </div>
       </div>
     </header>`;
+}
+
+function bannerSlideHtml(banner, index) {
+  const title = banner.title || 'صورة عرض';
+  const linkedProduct = state.products.find((product) => product.id === banner.productId);
+  const link = safeBannerLink(banner.linkUrl);
+  const content = `<img src="${esc(normalizeImage(banner.imageUrl))}" alt="${esc(title)}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} draggable="false">
+    ${banner.title ? `<span class="banner-caption">${esc(banner.title)}</span>` : ''}`;
+  const attrs = `class="banner-slide" data-banner-slide="${index}" aria-label="${esc(title)}"`;
+  if (linkedProduct) return `<button type="button" ${attrs} data-action="banner-open" data-id="${banner.id}">${content}</button>`;
+  if (link && /^https?:\/\//i.test(link)) return `<a ${attrs} href="${esc(link)}" target="_blank" rel="noopener noreferrer">${content}</a>`;
+  if (link) return `<button type="button" ${attrs} data-action="banner-open" data-id="${banner.id}">${content}</button>`;
+  return `<div ${attrs}>${content}</div>`;
+}
+
+function bannerSliderHtml() {
+  const banners = sortedBanners(state.banners).filter((banner) => banner.imageUrl);
+  if (!banners.length) return '';
+  const index = Math.min(Math.max(state.bannerIndex || 0, 0), banners.length - 1);
+  state.bannerIndex = index;
+  return `<section class="banner-slider" id="bannerSlider" aria-roledescription="carousel" aria-label="صور العروض">
+    <div class="banner-viewport">
+      <div class="banner-track" style="transform:translateX(${-index * 100}%)">
+        ${banners.map(bannerSlideHtml).join('')}
+      </div>
+      ${banners.length > 1 ? `<button type="button" class="banner-arrow banner-prev" data-action="banner-prev" aria-label="الصورة السابقة">›</button>
+      <button type="button" class="banner-arrow banner-next" data-action="banner-next" aria-label="الصورة التالية">‹</button>` : ''}
+    </div>
+    ${banners.length > 1 ? `<div class="banner-dots" role="tablist" aria-label="اختيار صورة العرض">
+      ${banners.map((banner, i) => `<button type="button" class="banner-dot ${i === index ? 'active' : ''}" data-action="banner-dot" data-index="${i}" aria-label="عرض الصورة ${i + 1}" aria-current="${i === index}"></button>`).join('')}
+    </div>` : ''}
+  </section>`;
+}
+
+function setBannerIndex(index) {
+  const count = sortedBanners(state.banners).filter((banner) => banner.imageUrl).length;
+  if (!count) { state.bannerIndex = 0; return; }
+  state.bannerIndex = ((index % count) + count) % count;
+  const track = document.querySelector('.banner-track');
+  if (track) track.style.transform = `translateX(${-state.bannerIndex * 100}%)`;
+  document.querySelectorAll('.banner-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === state.bannerIndex);
+    dot.setAttribute('aria-current', String(i === state.bannerIndex));
+  });
+}
+
+let bannerAutoplayTimer = null;
+let bannerSwipeSuppressUntil = 0;
+function stopBannerAutoplay() {
+  if (bannerAutoplayTimer) clearInterval(bannerAutoplayTimer);
+  bannerAutoplayTimer = null;
+}
+function startBannerAutoplay() {
+  stopBannerAutoplay();
+  const banners = sortedBanners(state.banners).filter((banner) => banner.imageUrl);
+  if (banners.length < 2 || state.view !== 'home') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  bannerAutoplayTimer = setInterval(() => setBannerIndex(state.bannerIndex + 1), 5000);
 }
 
 function bottomNavHtml() {
@@ -445,10 +669,12 @@ function filteredProducts() {
 function homeHtml() {
   const heroOffer = state.offers.find((o) => o.featured) || state.offers[0];
   const products = filteredProducts();
+  const hasBanners = sortedBanners(state.banners).some((banner) => banner.imageUrl);
   return `
+    ${bannerSliderHtml()}
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
-    <section class="hero">
+    ${hasBanners ? '' : `<section class="hero">
       <div>
         <h1>${heroOffer ? esc(heroOffer.title) : 'افحص التغطية واختر الإنترنت الأنسب لموقعك'}</h1>
         <p>${heroOffer ? esc(heroOffer.description || state.settings.slogan) : esc(state.settings.slogan)}${state.settings.coverageNote ? `<br>${esc(state.settings.coverageNote)}` : ''}</p>
@@ -458,7 +684,7 @@ function homeHtml() {
           : `<button class="btn" data-action="open-request" data-type="coverage">افحص التغطية الآن</button>`}
       </div>
       ${heroOffer && heroOffer.imageUrl ? `<img src="${esc(normalizeImage(heroOffer.imageUrl))}" alt="${esc(heroOffer.title)}">` : '<div style="font-size:74px;text-align:center">📶</div>'}
-    </section>
+    </section>`}
 
     ${state.offers.length ? `<section class="section">
       <div class="section-head"><div><h2>العروض المفعّلة</h2><p class="sub">اضغط على أي عرض لعرض تفاصيله</p></div></div>
@@ -605,7 +831,7 @@ function requestHtml() {
           ${['STC', 'Mobily', 'Zain', 'Salam'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
         </select></div>
         <div class="field"><label>الاسم *</label><input class="input" name="customerName" required maxlength="120" autocomplete="name"></div>
-        <div class="field"><label>رقم الجوال *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx"></div>
+        <div class="field"><label>رقم الجوال *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(customerPhoneDisplay(state.customerPhone))}" dir="ltr"></div>
         <div class="field"><label>المدينة *</label><input class="input" name="city" required maxlength="100"></div>
         <div class="field"><label>الحي</label><input class="input" name="district" maxlength="120"></div>
         <div class="field"><label>المنتج</label><select class="input" name="productId">${productOptions}</select></div>
@@ -615,6 +841,45 @@ function requestHtml() {
       ${state.cart.length && preset.type === 'order' ? `<div class="total-box"><span>مجموع السلة</span><span>${money(cartTotal())}</span></div>` : ''}
       <button class="btn primary" type="submit" style="width:100%;margin-top:14px">إرسال الطلب</button>
     </form>`;
+}
+
+
+function customerGateHtml() {
+  const storeName = esc(state.settings.storeName || 'متجر وصلة Q').replace(/Q/g, '<b>Q</b>');
+  const resendSeconds = Math.max(0, Math.ceil((state.customerOtpResendAt - Date.now()) / 1000));
+  const codeStep = state.customerAuthStep === 'code';
+  return `<main class="customer-gate">
+    <section class="customer-gate-card" aria-labelledby="customerGateTitle">
+      <div class="customer-gate-logo">${storeName}</div>
+      <p class="customer-gate-slogan">${esc(state.settings.slogan || '')}</p>
+      <h1 id="customerGateTitle">تسجيل دخول العملاء</h1>
+      <p class="customer-gate-help">أدخل رقم جوالك، وسنرسل لك كود تحقق على واتساب للدخول إلى المتجر.</p>
+      ${state.mode === 'loading' ? '<div class="alert">جاري التحقق من جلسة الدخول...</div>' : ''}
+      ${state.mode === 'unconfigured' ? '<div class="alert">خدمة دخول العملاء غير مفعّلة بعد. حاول لاحقاً أو تواصل مع المتجر.</div>' : ''}
+      ${state.customerAuthError ? `<div class="alert customer-auth-error" role="alert">${esc(state.customerAuthError)}</div>` : ''}
+      ${state.customerAuthMessage ? `<div class="alert customer-auth-message" role="status">${esc(state.customerAuthMessage)}</div>` : ''}
+      ${codeStep ? `
+        <form id="customerOtpVerifyForm" autocomplete="off">
+          <div class="field">
+            <label for="customerOtpCode">كود التحقق</label>
+            <input class="input customer-otp-input" id="customerOtpCode" name="code" required minlength="6" maxlength="6" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="------">
+            <small>أرسلنا الكود إلى <span dir="ltr">${esc(customerPhoneDisplay(state.customerAuthPhone))}</span>، وهو صالح لمدة 5 دقائق.</small>
+          </div>
+          <button class="btn primary customer-gate-submit" type="submit" ${state.customerAuthBusy ? 'disabled' : ''}>${state.customerAuthBusy ? 'جاري التحقق...' : 'تحقق وادخل المتجر'}</button>
+          <button class="btn customer-gate-secondary" id="customerOtpResendBtn" type="button" data-action="customer-resend" ${state.customerAuthBusy || resendSeconds > 0 ? 'disabled' : ''}>${resendSeconds > 0 ? `إعادة إرسال الكود بعد ${resendSeconds} ثانية` : 'إعادة إرسال الكود'}</button>
+          <button class="btn customer-gate-secondary" type="button" data-action="customer-change-phone">تغيير رقم الجوال</button>
+        </form>` : `
+        <form id="customerOtpRequestForm" autocomplete="off">
+          <div class="field">
+            <label for="customerPhone">رقم الجوال</label>
+            <input class="input" id="customerPhone" name="phone" type="tel" required maxlength="30" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05xxxxxxxx" value="${esc(state.customerAuthPhone ? customerPhoneDisplay(state.customerAuthPhone) : '')}">
+            <small>يمكنك إدخال الرقم السعودي بصيغة 05xxxxxxxx أو بصيغة دولية.</small>
+          </div>
+          <button class="btn primary customer-gate-submit" type="submit" ${state.customerAuthBusy || state.mode !== 'supabase' ? 'disabled' : ''}>${state.customerAuthBusy ? 'جاري إرسال الكود...' : 'إرسال كود واتساب'}</button>
+        </form>`}
+      <button class="customer-admin-link" type="button" data-action="customer-admin">دخول الإدارة</button>
+    </section>
+  </main>`;
 }
 
 function passwordSetupHtml() {
@@ -638,12 +903,14 @@ function adminLoginHtml() {
     return `${modeNoteHtml()}
     <div class="login-wrap form-card">
       <h2 style="margin-top:0">لوحة تحكم متجر وصلة Q</h2>
+      <button class="btn" data-action="customer-back" style="margin-bottom:12px">← دخول العملاء</button>
       <div class="alert">لوحة التحكم تعمل بعد ربط Supabase: شغّل <code>supabase/schema.sql</code> في مشروعك، وضع الرابط ومفتاح anon في <code>public/config.js</code>، وأنشئ مستخدم إدارة في Supabase Auth وأضف بريده إلى جدول <code>admins</code>.</div>
     </div>`;
   }
   const signedInNotAdmin = state.adminUser && !state.adminAuthenticated;
   return `${modeNoteHtml()}
     <div class="login-wrap form-card">
+      <button class="btn" data-action="customer-back" style="margin-bottom:12px">← دخول العملاء</button>
       <h2 style="margin-top:0">لوحة تحكم متجر وصلة Q</h2>
       ${state.authError ? `<div class="alert">${esc(state.authError)}</div>` : ''}
       ${state.authMessage ? `<div class="alert">${esc(state.authMessage)}</div>` : ''}
@@ -663,14 +930,15 @@ function adminLoginHtml() {
 function adminHtml() {
   if (state.authFlow === 'password-setup') return passwordSetupHtml();
   if (!state.adminAuthenticated) return adminLoginHtml();
-  const db = state.dashboard || { products: [], offers: [], requests: [], settings: state.settings };
+  const db = state.dashboard || { products: [], offers: [], banners: [], requests: [], settings: state.settings };
   const tabs = [
-    ['overview', 'نظرة عامة'], ['products', 'المنتجات'], ['offers', 'العروض'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
+    ['overview', 'نظرة عامة'], ['products', 'المنتجات'], ['offers', 'العروض'], ['banners', 'صور العروض'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
   ];
   let body = '';
   if (state.adminTab === 'overview') body = adminOverviewHtml(db);
   if (state.adminTab === 'products') body = adminProductsHtml(db);
   if (state.adminTab === 'offers') body = adminOffersHtml(db);
+  if (state.adminTab === 'banners') body = adminBannersHtml(db);
   if (state.adminTab === 'requests') body = adminRequestsHtml(db);
   if (state.adminTab === 'settings') body = adminSettingsHtml(db.settings);
   return `${modeNoteHtml()}
@@ -788,6 +1056,52 @@ function adminOffersHtml(db) {
     </tbody></table></div>`;
 }
 
+function adminBannersHtml(db) {
+  const banners = sortedBanners(db.banners || []);
+  const b = state.editingBanner || { title: '', imageUrl: '', productId: '', linkUrl: '', sortOrder: banners.length + 1, isActive: true };
+  const atLimit = banners.length >= 10 && !b.id;
+  return `<div class="alert banner-limit-note"><strong>صور العروض: ${banners.length} من 10</strong> · تظهر الصور المفعّلة تحت الهيدر في سلايدر عريض، وتتبدل تلقائياً. الحد الأقصى 10 صور.</div>
+    <form id="bannerForm" class="form-card" style="margin-bottom:16px">
+      <h3 style="margin-top:0">${b.id ? 'تعديل صورة عرض' : 'إضافة صورة عرض'}</h3>
+      <input type="hidden" name="id" value="${b.id || ''}">
+      <div class="form-grid">
+        <div class="field"><label>عنوان اختياري يظهر على الصورة</label><input class="input" name="title" maxlength="160" value="${esc(b.title || '')}" placeholder="مثال: عرض جديد"></div>
+        <div class="field"><label>المنتج المرتبط (اختياري)</label><select class="input" name="productId"><option value="">بدون منتج</option>${db.products.map((product) => `<option value="${product.id}" ${String(b.productId) === String(product.id) ? 'selected' : ''}>${esc(product.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>رابط عند الضغط (اختياري)</label><input class="input" name="linkUrl" dir="ltr" value="${esc(b.linkUrl || '')}" placeholder="https://example.com أو #offers"></div>
+        <div class="field"><label>ترتيب العرض</label><input class="input" type="number" step="1" name="sortOrder" value="${esc(b.sortOrder ?? banners.length + 1)}"></div>
+        <label class="checkline"><input type="checkbox" name="isActive" ${b.isActive ? 'checked' : ''}> مفعّلة وتظهر في المتجر</label>
+        ${imageFieldHtml('imageUrl', b.imageUrl || '')}
+      </div>
+      <p class="settings-help">استخدم صورة عريضة واضحة؛ ستُقصّ لتغطية إطار السلايدر دون تشويه. إذا اخترت منتجاً مرتبطاً، يفتح الضغط على الصورة صفحة تفاصيله قبل أي رابط.</p>
+      ${atLimit ? '<div class="alert">وصلت إلى الحد الأقصى: 10 صور عروض. احذف صورة قبل إضافة صورة جديدة.</div>' : ''}
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn primary" type="submit" ${atLimit ? 'disabled' : ''}>${b.id ? 'حفظ التعديل' : 'إضافة الصورة'}</button>
+        ${b.id ? '<button class="btn" type="button" data-action="cancel-banner-edit">إلغاء التعديل</button>' : ''}
+      </div>
+    </form>
+    <div class="banner-admin-list">
+      ${banners.map((row, index) => {
+        const product = db.products.find((item) => item.id === row.productId);
+        return `<article class="banner-admin-row">
+          <img class="banner-admin-thumb" src="${esc(normalizeImage(row.imageUrl))}" alt="${esc(row.title || 'صورة عرض')}">
+          <div class="banner-admin-main">
+            <strong>${esc(row.title || `صورة عرض ${index + 1}`)}</strong>
+            <div class="stock">الترتيب ${row.sortOrder}${product ? ` · مرتبطة بـ ${esc(product.name)}` : ''}${row.linkUrl ? ` · ${esc(row.linkUrl)}` : ''}</div>
+            <span class="pill ${row.isActive ? '' : 'gray'}">${row.isActive ? 'مفعّلة' : 'موقوفة'}</span>
+          </div>
+          <div class="row-actions banner-admin-actions">
+            <button class="btn small" data-action="move-banner-up" data-id="${row.id}" ${index === 0 ? 'disabled' : ''}>أعلى</button>
+            <button class="btn small" data-action="move-banner-down" data-id="${row.id}" ${index === banners.length - 1 ? 'disabled' : ''}>أسفل</button>
+            <button class="btn small" data-action="toggle-banner" data-id="${row.id}">${row.isActive ? 'إيقاف' : 'تفعيل'}</button>
+            <button class="btn small" data-action="edit-banner" data-id="${row.id}">تعديل</button>
+            <button class="btn small danger" data-action="delete-banner" data-id="${row.id}">حذف</button>
+          </div>
+        </article>`;
+      }).join('') || '<div class="empty">لا توجد صور عروض بعد. أضف أول صورة من النموذج أعلاه.</div>'}
+    </div>`;
+}
+
+
 function adminRequestsHtml(db) {
   if (!db.requests.length) return '<div class="empty">لا توجد طلبات أو طلبات فحص تغطية بعد.</div>';
   return db.requests.map((r) => `<article class="request-row" style="align-items:flex-start">
@@ -821,6 +1135,20 @@ function adminSettingsHtml(settings) {
       <div class="field full"><label>شريط إعلاني أعلى المتجر</label><input class="input" name="announcement" value="${esc(settings.announcement)}"></div>
       <div class="field full"><label>ملاحظة فحص التغطية</label><textarea class="input" name="coverageNote">${esc(settings.coverageNote)}</textarea></div>
       <div class="field full"><label>نص التجربة</label><input class="input" name="trialDays" value="${esc(settings.trialDays)}" placeholder="مثال: تجربة من يومين إلى ثلاثة أيام"></div>
+      <fieldset class="field full font-family-field">
+        <legend>خط الموقع</legend>
+        <div class="font-family-grid" role="radiogroup" aria-label="اختيار خط الموقع">
+          ${FONT_FAMILIES.map((font) => {
+            const selected = normalizeFontFamily(settings.fontFamily) === font.value;
+            return `<label class="font-family-option${selected ? ' selected' : ''}" data-font-option="${font.value}">
+              <input type="radio" name="fontFamily" value="${font.value}" ${selected ? 'checked' : ''}>
+              <span class="font-family-name">${esc(font.label)}</span>
+              <span class="font-family-preview" style="font-family:${esc(fontFamilyStack(font.value))}">متجر وصلة Q<br><strong>الإنترنت المناسب يبدأ من عندنا!</strong><br><small>عروض 5G وفحص التغطية 186 ر.س</small></span>
+            </label>`;
+          }).join('')}
+        </div>
+        <small id="fontFamilyHelp">اختر خطاً لمعاينته مباشرة في لوحة التحكم. لن يتغير خط المتجر وبوابة دخول العملاء عند العملاء إلا بعد الضغط على «حفظ الإعدادات».</small>
+      </fieldset>
       <div class="field full font-scale-field">
         <div class="font-scale-head">
           <label for="fontScaleRange">حجم خط الموقع</label>
@@ -849,6 +1177,17 @@ function adminSettingsHtml(settings) {
 
 function render() {
   applyFontScale(state.settings && state.settings.fontScale);
+  applyFontFamily(state.settings && state.settings.fontFamily);
+  const customerGateRequired = state.view !== 'admin'
+    && !state.authFlow
+    && !state.customerAuthenticated
+    && !state.adminAuthenticated;
+  if (customerGateRequired) {
+    stopBannerAutoplay();
+    app.innerHTML = customerGateHtml();
+    bindForms();
+    return;
+  }
   let main = '';
   if (state.mode === 'loading') main = '<div class="empty">جاري تحميل متجر وصلة Q...</div>';
   else if (state.view === 'home') main = homeHtml();
@@ -913,6 +1252,29 @@ function bindForms() {
     });
   });
 
+  const customerOtpRequestForm = document.getElementById('customerOtpRequestForm');
+  if (customerOtpRequestForm) customerOtpRequestForm.addEventListener('submit', submitCustomerOtpRequest);
+  const customerOtpVerifyForm = document.getElementById('customerOtpVerifyForm');
+  if (customerOtpVerifyForm) customerOtpVerifyForm.addEventListener('submit', submitCustomerOtpVerify);
+  if (customerOtpCountdownTimer) {
+    clearInterval(customerOtpCountdownTimer);
+    customerOtpCountdownTimer = null;
+  }
+  const resendButton = document.getElementById('customerOtpResendBtn');
+  if (resendButton && state.customerOtpResendAt > Date.now()) {
+    customerOtpCountdownTimer = setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((state.customerOtpResendAt - Date.now()) / 1000));
+      if (seconds > 0) {
+        resendButton.disabled = true;
+        resendButton.textContent = `إعادة إرسال الكود بعد ${seconds} ثانية`;
+      } else {
+        resendButton.disabled = state.customerAuthBusy;
+        resendButton.textContent = 'إعادة إرسال الكود';
+        clearInterval(customerOtpCountdownTimer);
+        customerOtpCountdownTimer = null;
+      }
+    }, 500);
+  }
   const requestForm = document.getElementById('requestForm');
   if (requestForm) requestForm.addEventListener('submit', submitRequest);
   const loginForm = document.getElementById('loginForm');
@@ -925,10 +1287,53 @@ function bindForms() {
   if (productForm) productForm.addEventListener('submit', submitProduct);
   const offerForm = document.getElementById('offerForm');
   if (offerForm) offerForm.addEventListener('submit', submitOffer);
+  const bannerForm = document.getElementById('bannerForm');
+  if (bannerForm) bannerForm.addEventListener('submit', submitBanner);
   const settingsForm = document.getElementById('settingsForm');
   if (settingsForm) settingsForm.addEventListener('submit', submitSettings);
   const greenApiNotificationsForm = document.getElementById('greenApiNotificationsForm');
   if (greenApiNotificationsForm) greenApiNotificationsForm.addEventListener('submit', submitGreenApiNotifications);
+  const bannerSlider = document.getElementById('bannerSlider');
+  if (bannerSlider) {
+    let startX = null;
+    let startY = null;
+    bannerSlider.addEventListener('pointerdown', (event) => {
+      startX = event.clientX;
+      startY = event.clientY;
+      stopBannerAutoplay();
+    });
+    bannerSlider.addEventListener('pointerup', (event) => {
+      if (startX === null || startY === null) return;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      startX = null;
+      startY = null;
+      if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy)) {
+        // The track is LTR internally: swipe left advances, swipe right goes back.
+        setBannerIndex(state.bannerIndex + (dx < 0 ? 1 : -1));
+        bannerSwipeSuppressUntil = Date.now() + 400;
+      }
+      startBannerAutoplay();
+    });
+    bannerSlider.addEventListener('pointercancel', () => { startX = null; startY = null; startBannerAutoplay(); });
+    bannerSlider.addEventListener('mouseenter', stopBannerAutoplay);
+    bannerSlider.addEventListener('mouseleave', startBannerAutoplay);
+    bannerSlider.addEventListener('focusin', stopBannerAutoplay);
+    bannerSlider.addEventListener('focusout', startBannerAutoplay);
+  }
+  startBannerAutoplay();
+  if (settingsForm) {
+    loadAllFontFamilies();
+    settingsForm.querySelectorAll('input[name="fontFamily"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        if (!input.checked) return;
+        applyFontFamily(input.value);
+        settingsForm.querySelectorAll('[data-font-option]').forEach((option) => {
+          option.classList.toggle('selected', option.dataset.fontOption === input.value);
+        });
+      });
+    });
+  }
   const fontScaleRange = document.getElementById('fontScaleRange');
   const fontScaleValue = document.getElementById('fontScaleValue');
   if (fontScaleRange) {
@@ -952,6 +1357,157 @@ async function resizeImage(file) {
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/webp', 0.82);
+}
+
+
+async function waitForCustomerOtpDelivery(phone, requestId) {
+  if (!requestId) return 'unknown';
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const result = await sbFetch('/rest/v1/rpc/get_customer_otp_delivery_status', {
+      method: 'POST',
+      body: { p_phone: phone, p_request_id: requestId }
+    });
+    const status = result && result.status;
+    if (status === 'sent') return 'sent';
+    if (status === 'failed') throw new Error('تعذر إرسال كود واتساب الآن. تحقق من الرقم وحاول مرة أخرى.');
+    if (status === 'unknown') return 'unknown';
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return 'unknown';
+}
+
+async function requestCustomerOtp(phone) {
+  const result = await sbFetch('/rest/v1/rpc/request_customer_phone_otp', {
+    method: 'POST',
+    body: { p_phone: phone }
+  });
+  const delivery = await waitForCustomerOtpDelivery(phone, result && result.request_id);
+  return { result, delivery };
+}
+
+async function submitCustomerOtpRequest(event) {
+  event.preventDefault();
+  if (state.customerAuthBusy) return;
+  const form = new FormData(event.currentTarget);
+  let phone;
+  try {
+    phone = normalizeCustomerPhone(form.get('phone'));
+  } catch (error) {
+    state.customerAuthError = error.message;
+    state.customerAuthMessage = '';
+    render();
+    return;
+  }
+
+  state.customerAuthPhone = phone;
+  state.customerAuthBusy = true;
+  state.customerAuthError = '';
+  state.customerAuthMessage = '';
+  render();
+
+  try {
+    const { delivery } = await requestCustomerOtp(phone);
+    state.customerAuthStep = 'code';
+    state.customerOtpResendAt = Date.now() + 60000;
+    state.customerAuthMessage = delivery === 'sent'
+      ? 'تم إرسال كود التحقق إلى واتساب. أدخله خلال 5 دقائق.'
+      : 'طلبنا إرسال الكود، لكن تعذر تأكيد وصوله الآن. إذا وصلك الكود أدخله، أو أعد الإرسال بعد دقيقة.';
+  } catch (error) {
+    state.customerAuthError = customerRpcError(error, 'تعذر إرسال كود واتساب الآن. تحقق من الرقم وحاول مرة أخرى.');
+    if (/انتظر .* ثانية/.test(state.customerAuthError)) {
+      const seconds = Number((state.customerAuthError.match(/انتظر (\d+) ثانية/) || [])[1] || 60);
+      state.customerAuthStep = 'code';
+      state.customerOtpResendAt = Date.now() + seconds * 1000;
+    }
+  } finally {
+    state.customerAuthBusy = false;
+    render();
+    const codeInput = document.getElementById('customerOtpCode');
+    if (codeInput) codeInput.focus();
+  }
+}
+
+async function resendCustomerOtp() {
+  if (state.customerAuthBusy || !state.customerAuthPhone) return;
+  if (state.customerOtpResendAt > Date.now()) return;
+  state.customerAuthBusy = true;
+  state.customerAuthError = '';
+  state.customerAuthMessage = '';
+  render();
+  try {
+    const { delivery } = await requestCustomerOtp(state.customerAuthPhone);
+    state.customerOtpResendAt = Date.now() + 60000;
+    state.customerAuthMessage = delivery === 'sent'
+      ? 'تم إرسال كود جديد إلى واتساب. أدخله خلال 5 دقائق.'
+      : 'طلبنا إرسال كود جديد، لكن تعذر تأكيد وصوله الآن. إذا وصلك الكود أدخله، أو أعد الإرسال بعد دقيقة.';
+  } catch (error) {
+    state.customerAuthError = customerRpcError(error, 'تعذر إعادة إرسال كود واتساب الآن. حاول مرة أخرى.');
+    if (/انتظر .* ثانية/.test(state.customerAuthError)) {
+      const seconds = Number((state.customerAuthError.match(/انتظر (\d+) ثانية/) || [])[1] || 60);
+      state.customerOtpResendAt = Date.now() + seconds * 1000;
+    }
+  } finally {
+    state.customerAuthBusy = false;
+    render();
+  }
+}
+
+async function submitCustomerOtpVerify(event) {
+  event.preventDefault();
+  if (state.customerAuthBusy) return;
+  const form = new FormData(event.currentTarget);
+  const code = String(form.get('code') || '').replace(/[^0-9]/g, '');
+  if (!/^[0-9]{6}$/.test(code)) {
+    state.customerAuthError = 'أدخل كود التحقق المكوّن من 6 أرقام.';
+    state.customerAuthMessage = '';
+    render();
+    return;
+  }
+
+  state.customerAuthBusy = true;
+  state.customerAuthError = '';
+  state.customerAuthMessage = '';
+  render();
+
+  try {
+    const result = await sbFetch('/rest/v1/rpc/verify_customer_phone_otp', {
+      method: 'POST',
+      body: { p_phone: state.customerAuthPhone, p_code: code }
+    });
+    if (!result || !result.session_token) throw new Error('تعذر إنشاء جلسة الدخول. اطلب كوداً جديداً وحاول مرة أخرى.');
+    saveCustomerSession(result.session_token, result.phone || state.customerAuthPhone);
+    state.customerAuthStep = 'phone';
+    state.customerAuthMessage = '';
+    state.customerOtpResendAt = 0;
+    state.view = 'home';
+    toast('تم تسجيل الدخول. أهلاً بك في متجر وصلة Q.');
+  } catch (error) {
+    state.customerAuthError = customerRpcError(error, 'تعذر التحقق من الكود الآن. حاول مرة أخرى.');
+  } finally {
+    state.customerAuthBusy = false;
+    render();
+    window.scrollTo({ top: 0 });
+  }
+}
+
+async function submitCustomerLogout() {
+  const token = state.customerSessionToken;
+  saveCustomerSession('', '');
+  state.customerAuthStep = 'phone';
+  state.customerAuthPhone = '';
+  state.customerAuthError = '';
+  state.customerAuthMessage = 'تم تسجيل خروجك. سجّل الدخول برقم جوالك للعودة إلى المتجر.';
+  state.view = 'home';
+  state.detail = null;
+  render();
+  if (token && SUPABASE_CONFIGURED) {
+    try {
+      await sbFetch('/rest/v1/rpc/revoke_customer_session', {
+        method: 'POST',
+        body: { p_session_token: token }
+      });
+    } catch {}
+  }
 }
 
 async function submitRequest(event) {
@@ -1167,64 +1723,149 @@ async function submitOffer(event) {
   } catch (error) { toast(error.message); }
 }
 
+async function submitBanner(event) {
+  event.preventDefault();
+  const data = formDataObject(event.currentTarget);
+  const banners = sortedBanners(state.dashboard && state.dashboard.banners || []);
+  if (!data.id && banners.length >= 10) {
+    toast('وصلت إلى الحد الأقصى: 10 صور عروض. احذف صورة قبل إضافة صورة جديدة.');
+    return;
+  }
+  const imageUrl = data.imageUrlData || data.imageUrl || '';
+  if (!imageUrl) {
+    toast('اختر صورة العرض أو ضع رابط صورة HTTPS أولاً.');
+    return;
+  }
+  const rawLink = String(data.linkUrl || '').trim();
+  const linkUrl = safeBannerLink(rawLink);
+  if (rawLink && !linkUrl) {
+    toast('رابط صورة العرض غير آمن أو غير صالح. استخدم رابط HTTPS أو رابطاً داخلياً مثل #offers.');
+    return;
+  }
+  const payload = bannerToDb({
+    title: String(data.title || '').trim(),
+    imageUrl,
+    productId: data.productId ? Number(data.productId) : null,
+    linkUrl,
+    sortOrder: cleanClientNumber(data.sortOrder),
+    isActive: Boolean(data.isActive)
+  });
+  try {
+    if (data.id) await sbFetch(rest('banner_images', `id=eq.${encodeURIComponent(data.id)}`), { method: 'PATCH', auth: true, body: payload, prefer: 'return=minimal' });
+    else await sbFetch(rest('banner_images'), { method: 'POST', auth: true, body: payload, prefer: 'return=minimal' });
+    await refreshDashboard(); await refreshStore();
+    state.editingBanner = null;
+    state.bannerIndex = 0;
+    toast('تم حفظ صورة العرض.');
+    render();
+  } catch (error) {
+    const message = String(error && error.message || '');
+    if (/banner_images|PGRST205|Could not find the table/i.test(message)) toast('تعذر الحفظ: شغّل ملف supabase/banner_images.sql في Supabase أولاً.');
+    else if (/10|الحد الأقصى/.test(message)) toast('وصلت إلى الحد الأقصى: 10 صور عروض. احذف صورة قبل إضافة صورة جديدة.');
+    else toast(message || 'تعذر حفظ صورة العرض.');
+  }
+}
+
+
 async function submitSettings(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const data = formDataObject(form);
   const previousFontScale = normalizeFontScale(state.settings && state.settings.fontScale);
+  const previousFontFamily = normalizeFontFamily(state.settings && state.settings.fontFamily);
   const fontScale = normalizeFontScale((Number(data.fontScalePercent) || 100) / 100);
+  const fontFamily = normalizeFontFamily(data.fontFamily);
   const payload = {
     store_name: data.storeName, slogan: data.slogan, whatsapp: data.whatsapp,
     announcement: data.announcement, city: data.city,
     coverage_note: data.coverageNote, trial_days: data.trialDays,
-    font_scale: fontScale
+    font_scale: fontScale,
+    font_family: fontFamily
   };
-  const revertPreview = () => {
-    applyFontScale(previousFontScale);
-    const range = form.querySelector('#fontScaleRange');
-    const output = form.querySelector('#fontScaleValue');
-    if (range) range.value = String(Math.round(previousFontScale * 100));
-    if (output) output.textContent = `${Math.round(previousFontScale * 100)}%`;
+  const revertPreview = ({ scale = true, family = true } = {}) => {
+    if (scale) {
+      applyFontScale(previousFontScale);
+      const range = form.querySelector('#fontScaleRange');
+      const output = form.querySelector('#fontScaleValue');
+      if (range) range.value = String(Math.round(previousFontScale * 100));
+      if (output) output.textContent = `${Math.round(previousFontScale * 100)}%`;
+    }
+    if (family) {
+      applyFontFamily(previousFontFamily);
+      form.querySelectorAll('input[name="fontFamily"]').forEach((input) => {
+        input.checked = input.value === previousFontFamily;
+      });
+      form.querySelectorAll('[data-font-option]').forEach((option) => {
+        option.classList.toggle('selected', option.dataset.fontOption === previousFontFamily);
+      });
+    }
   };
   try {
     try {
       await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payload, prefer: 'return=minimal' });
     } catch (error) {
       const message = String(error && error.message || '');
-      const missingFontScaleColumn = /font_scale|PGRST204/i.test(message);
-      if (!missingFontScaleColumn) throw error;
+      const missingFontScaleColumn = /font_scale/i.test(message);
+      const missingFontFamilyColumn = /font_family/i.test(message);
+      const missingColumn = missingFontScaleColumn || missingFontFamilyColumn || /PGRST204/i.test(message);
+      if (!missingColumn) throw error;
       // Before the database migration, keep the rest of the settings saveable
-      // and leave the public font at the safe saved/default size.
-      const { font_scale: _fontScale, ...payloadWithoutFontScale } = payload;
-      await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payloadWithoutFontScale, prefer: 'return=minimal' });
-      revertPreview();
-      await refreshDashboard(); await refreshStore();
-      toast('حُفظت الإعدادات، لكن حفظ حجم الخط يحتاج تنفيذ ترحيل قاعدة البيانات أولاً.');
+      // and leave the public font at the safe saved/default family and size.
+      const payloadWithoutMissingColumns = { ...payload };
+      if (missingFontScaleColumn || (!missingFontFamilyColumn && /PGRST204/i.test(message))) {
+        delete payloadWithoutMissingColumns.font_scale;
+      }
+      if (missingFontFamilyColumn || (!missingFontScaleColumn && /PGRST204/i.test(message))) {
+        delete payloadWithoutMissingColumns.font_family;
+      }
+      await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payloadWithoutMissingColumns, prefer: 'return=minimal' });
+      const scaleSaved = !missingFontScaleColumn && (missingFontFamilyColumn || !/PGRST204/i.test(message));
+      const familySaved = !missingFontFamilyColumn && (missingFontScaleColumn || !/PGRST204/i.test(message));
+      revertPreview({ scale: !scaleSaved, family: !familySaved });
+      try {
+        await refreshDashboard(); await refreshStore();
+      } catch {
+        const partialSettings = {
+          ...state.settings,
+          storeName: data.storeName || '', slogan: data.slogan || '', whatsapp: data.whatsapp || '',
+          announcement: data.announcement || '', city: data.city || '',
+          coverageNote: data.coverageNote || '', trialDays: data.trialDays || '',
+          fontScale: scaleSaved ? fontScale : previousFontScale,
+          fontFamily: familySaved ? fontFamily : previousFontFamily
+        };
+        state.settings = partialSettings;
+        if (state.dashboard) state.dashboard.settings = partialSettings;
+        applyFontScale(partialSettings.fontScale);
+        applyFontFamily(partialSettings.fontFamily);
+      }
+      toast('حُفظت الإعدادات، لكن حفظ خط الموقع أو حجمه يحتاج تنفيذ ترحيل قاعدة البيانات أولاً (supabase/font_family.sql).');
       render();
       return;
     }
     const savedSettings = {
       storeName: data.storeName || '', slogan: data.slogan || '', whatsapp: data.whatsapp || '',
       announcement: data.announcement || '', city: data.city || '',
-      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', fontScale
+      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', fontScale, fontFamily
     };
     state.settings = savedSettings;
     if (state.dashboard) state.dashboard.settings = savedSettings;
     applyFontScale(fontScale);
+    applyFontFamily(fontFamily);
     try {
       await refreshDashboard(); await refreshStore();
     } catch {
-      // The PATCH already succeeded; keep the saved value locally if the
+      // The PATCH already succeeded; keep the saved values locally if the
       // follow-up refresh is temporarily unavailable.
       state.settings = savedSettings;
       if (state.dashboard) state.dashboard.settings = savedSettings;
       applyFontScale(fontScale);
+      applyFontFamily(fontFamily);
     }
-    toast('تم حفظ الإعدادات وحجم خط الموقع.');
+    toast('تم حفظ الإعدادات وخط الموقع وحجمه.');
     render();
   } catch (error) {
     revertPreview();
-    toast('تعذر حفظ الإعدادات وحجم الخط. أعدنا الحجم السابق، تحقق من الاتصال ثم حاول مرة أخرى.');
+    toast('تعذر حفظ الإعدادات وخط الموقع. أعدنا الخط والحجم السابقين، تحقق من الاتصال ثم حاول مرة أخرى.');
   }
 }
 
@@ -1329,6 +1970,31 @@ async function adminAction(action, id) {
       if (!confirm('حذف هذا العرض نهائياً؟')) return;
       await sbFetch(rest('offers', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
       toast('تم حذف العرض.');
+    } else if (action === 'edit-banner') {
+      state.editingBanner = (db.banners || []).find((b) => b.id === id);
+      state.adminTab = 'banners';
+    } else if (action === 'cancel-banner-edit') state.editingBanner = null;
+    else if (action === 'toggle-banner') {
+      const row = (db.banners || []).find((b) => b.id === id);
+      if (row) await sbFetch(rest('banner_images', `id=eq.${encodeURIComponent(id)}`), { method: 'PATCH', auth: true, body: { is_active: !row.isActive }, prefer: 'return=minimal' });
+      toast(row && row.isActive ? 'تم إيقاف صورة العرض.' : 'تم تفعيل صورة العرض.');
+    } else if (action === 'delete-banner') {
+      if (!confirm('حذف صورة العرض نهائياً؟')) return;
+      await sbFetch(rest('banner_images', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
+      if (state.editingBanner && state.editingBanner.id === id) state.editingBanner = null;
+      toast('تم حذف صورة العرض.');
+    } else if (action === 'move-banner-up' || action === 'move-banner-down') {
+      const rows = sortedBanners(db.banners || []);
+      const index = rows.findIndex((b) => b.id === id);
+      const targetIndex = index + (action === 'move-banner-up' ? -1 : 1);
+      if (index >= 0 && targetIndex >= 0 && targetIndex < rows.length) {
+        const reordered = [...rows];
+        [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+        await Promise.all(reordered.map((row, i) => sbFetch(rest('banner_images', `id=eq.${encodeURIComponent(row.id)}`), {
+          method: 'PATCH', auth: true, body: { sort_order: i + 1 }, prefer: 'return=minimal'
+        })));
+        toast('تم تحديث ترتيب صور العروض.');
+      }
     } else if (action === 'delete-request') {
       if (!confirm('حذف هذا الطلب نهائياً؟')) return;
       await sbFetch(rest('requests', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
@@ -1345,7 +2011,32 @@ document.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   const id = target.dataset.id ? Number(target.dataset.id) : null;
 
-  if (action === 'nav') {
+  if (action === 'customer-admin') {
+    state.view = 'admin';
+    state.detail = null;
+    if (SUPABASE_CONFIGURED && !state.authFlow) {
+      try {
+        if (await checkAdmin()) await refreshDashboard();
+      } catch { state.adminAuthenticated = false; }
+    }
+    render();
+    window.scrollTo({ top: 0 });
+  } else if (action === 'customer-back') {
+    state.view = 'home';
+    state.detail = null;
+    render();
+    window.scrollTo({ top: 0 });
+  } else if (action === 'customer-resend') {
+    await resendCustomerOtp();
+  } else if (action === 'customer-change-phone') {
+    state.customerAuthStep = 'phone';
+    state.customerAuthError = '';
+    state.customerAuthMessage = '';
+    state.customerOtpResendAt = 0;
+    render();
+  } else if (action === 'customer-logout') {
+    await submitCustomerLogout();
+  } else if (action === 'nav') {
     state.view = target.dataset.view;
     state.detail = null;
     if (state.view === 'admin' && SUPABASE_CONFIGURED && !state.authFlow) {
@@ -1355,6 +2046,34 @@ document.addEventListener('click', async (event) => {
     }
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'banner-prev') {
+    setBannerIndex(state.bannerIndex - 1);
+    startBannerAutoplay();
+  } else if (action === 'banner-next') {
+    setBannerIndex(state.bannerIndex + 1);
+    startBannerAutoplay();
+  } else if (action === 'banner-dot') {
+    setBannerIndex(Number(target.dataset.index) || 0);
+    startBannerAutoplay();
+  } else if (action === 'banner-open') {
+    if (Date.now() < bannerSwipeSuppressUntil) return;
+    const banner = sortedBanners(state.banners).find((b) => b.id === id);
+    const product = banner && state.products.find((p) => p.id === banner.productId);
+    if (product) {
+      state.detail = { kind: 'product', id: product.id, item: product };
+      state.view = 'detail';
+      render(); window.scrollTo({ top: 0 });
+    } else if (banner) {
+      const link = safeBannerLink(banner.linkUrl);
+      const internalViews = { '#home': 'home', '#offers': 'offers', '#search': 'search', '#cart': 'cart', '#request': 'request' };
+      if (internalViews[link]) {
+        state.view = internalViews[link];
+        state.detail = null;
+        render(); window.scrollTo({ top: 0 });
+      } else if (link && link.startsWith('/')) {
+        window.location.assign(link);
+      }
+    }
   } else if (action === 'filter') {
     state.filter = target.dataset.filter;
     render();
@@ -1406,7 +2125,8 @@ document.addEventListener('click', async (event) => {
     await submitLogout();
   } else if ([
     'edit-product', 'cancel-product-edit', 'duplicate-product', 'delete-product',
-    'edit-offer', 'cancel-offer-edit', 'duplicate-offer', 'delete-offer', 'delete-request'
+    'edit-offer', 'cancel-offer-edit', 'duplicate-offer', 'delete-offer',
+    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'delete-request'
   ].includes(action)) {
     await adminAction(action, id);
   }
