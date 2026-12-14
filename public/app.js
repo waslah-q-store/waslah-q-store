@@ -34,6 +34,12 @@ const SUPABASE_CONFIG = window.WASLAH_SUPABASE || {};
 const SUPABASE_URL = String(SUPABASE_CONFIG.url || '').trim().replace(/\/$/, '');
 const SUPABASE_ANON_KEY = String(SUPABASE_CONFIG.anonKey || '').trim();
 const SUPABASE_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+const ADMIN_EMAIL = 'isabi20220899@gmail.com';
+
+function normalizeAdminPassword(value) {
+  const password = String(value || '');
+  return /^\d{4}$/.test(password) ? password + password : password;
+}
 
 const state = {
   mode: 'loading',
@@ -199,7 +205,7 @@ async function sbFetch(path, options = {}) {
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
     if (!response.ok) {
-      const message = (data && (data.message || data.error_description || data.error || data.hint)) || `خطأ Supabase (${response.status})`;
+      const message = (data && (data.message || data.msg || data.error_description || data.error_code || data.error || data.hint)) || `خطأ Supabase (${response.status})`;
       throw new Error(message);
     }
     return data;
@@ -642,14 +648,12 @@ function adminLoginHtml() {
       ${state.authError ? `<div class="alert">${esc(state.authError)}</div>` : ''}
       ${state.authMessage ? `<div class="alert">${esc(state.authMessage)}</div>` : ''}
       ${signedInNotAdmin
-        ? `<div class="alert">أنت مسجل الدخول بـ ${esc(state.adminUser.email || '')} لكن هذا الحساب ليس في جدول الإدارة <code>admins</code>، لذلك لا تظهر بيانات لوحة التحكم. أضف البريد إلى الجدول من Supabase ثم سجّل الدخول من جديد.</div>
+        ? `<div class="alert">هذا الحساب ليس في جدول الإدارة <code>admins</code>، لذلك لا تظهر بيانات لوحة التحكم. أضف حساب الإدارة إلى الجدول من Supabase ثم سجّل الدخول من جديد.</div>
            <button class="btn danger" data-action="logout" style="width:100%;margin-top:12px">تسجيل الخروج</button>`
-        : `<p style="color:var(--muted)">سجّل الدخول ببريد وكلمة مرور حساب الإدارة في Supabase Auth.</p>
+        : `<p style="color:var(--muted)">أدخل كلمة مرور لوحة التحكم فقط.</p>
            <form id="loginForm">
-             <div class="field"><label>البريد الإلكتروني</label>
-             <input class="input" type="email" name="email" required autocomplete="username" dir="ltr"></div>
-             <div class="field" style="margin-top:10px"><label>كلمة المرور</label>
-             <input class="input" type="password" name="password" required autocomplete="current-password"></div>
+             <div class="field"><label for="adminPassword">كلمة مرور لوحة التحكم</label>
+             <input class="input" id="adminPassword" type="password" name="password" required autocomplete="current-password" inputmode="numeric" dir="ltr"></div>
              <button class="btn primary" type="submit" style="width:100%;margin-top:14px">دخول لوحة التحكم</button>
              <button class="btn" type="button" id="forgotPasswordBtn" style="width:100%;margin-top:10px">نسيت كلمة المرور؟</button>
            </form>`}
@@ -987,10 +991,11 @@ async function submitRequest(event) {
 async function submitLogin(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
-  const email = String(form.get('email') || '').trim();
-  const password = String(form.get('password') || '');
+  const password = normalizeAdminPassword(form.get('password'));
+  state.authError = '';
+  state.authMessage = '';
   try {
-    const data = await sbFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+    const data = await sbFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: ADMIN_EMAIL, password } });
     saveSession(data);
     const isAdmin = await checkAdmin();
     if (!isAdmin) {
@@ -1001,7 +1006,14 @@ async function submitLogin(event) {
     await refreshDashboard();
     toast('تم تسجيل الدخول.');
     render();
-  } catch (error) { toast(error.message); }
+  } catch (error) {
+    const message = String(error && error.message ? error.message : '');
+    state.authError = /invalid|credential|password|grant/i.test(message)
+      ? 'كلمة المرور غير صحيحة. تأكد منها ثم حاول مرة أخرى.'
+      : 'تعذر تسجيل الدخول الآن. تحقق من الاتصال ثم حاول مرة أخرى.';
+    toast(state.authError);
+    render();
+  }
 }
 
 async function submitPasswordSetup(event) {
@@ -1061,22 +1073,15 @@ async function submitPasswordSetup(event) {
 }
 
 async function submitForgotPassword() {
-  const emailInput = document.querySelector('#loginForm input[name="email"]');
-  const email = String(emailInput && emailInput.value ? emailInput.value : '').trim();
   state.authMessage = '';
   state.authError = '';
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    state.authError = 'أدخل بريد الإدارة أولاً ثم اضغط «نسيت كلمة المرور؟».';
-    render();
-    return;
-  }
   try {
     const redirectTo = `${location.origin}${location.pathname}`;
     await sbFetch(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
       method: 'POST',
-      body: { email }
+      body: { email: ADMIN_EMAIL }
     });
-    state.authMessage = 'إذا كان هذا البريد مسجلاً لحساب إدارة، فسيصله رابط لتعيين كلمة مرور جديدة. افتح الرابط من البريد ثم عيّن كلمة المرور هنا.';
+    state.authMessage = 'إذا كان حساب الإدارة مسجلاً، فسيصله رابط لتعيين كلمة مرور جديدة. افتح الرابط من البريد ثم عيّن كلمة المرور هنا.';
     toast('تم إرسال طلب استعادة كلمة المرور.');
   } catch {
     state.authError = 'تعذر إرسال رابط الاستعادة الآن. انتظر قليلاً ثم حاول مرة أخرى.';
