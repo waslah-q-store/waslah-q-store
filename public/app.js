@@ -279,7 +279,7 @@ async function validateCustomerSession() {
       body: { p_session_token: state.customerSessionToken }
     });
     if (result && result.valid) {
-      state.customerAuthenticated = true;
+      state.customerAuthenticated = true; state.forceCustomerGate = false;
       state.customerPhone = String(result.phone || state.customerPhone || '');
       saveCustomerSession(state.customerSessionToken, state.customerPhone);
       return true;
@@ -1392,7 +1392,7 @@ function render() {
   const customerGateRequired = state.view !== 'admin'
     && !state.authFlow
     && !state.customerAuthenticated
-    && !state.adminAuthenticated;
+    && (!state.adminAuthenticated || state.forceCustomerGate);
   if (customerGateRequired) {
     document.body.classList.remove('ai-chat-open');
     stopBannerAutoplay();
@@ -1929,7 +1929,10 @@ async function submitCustomerLogout() {
   state.customerAuthMessage = 'تم تسجيل خروجك. سجّل الدخول برقم جوالك للعودة إلى المتجر.';
   state.view = 'home';
   state.detail = null;
+  state.forceCustomerGate = true;
+  history.replaceState(null,'',location.pathname+location.search);
   render();
+  window.scrollTo({top:0});
   if (token && SUPABASE_CONFIGURED) {
     try {
       await sbFetch('/rest/v1/rpc/revoke_customer_session', {
