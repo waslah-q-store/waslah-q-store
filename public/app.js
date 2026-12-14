@@ -111,7 +111,17 @@ const state = {
   adminTab: 'overview',
   editingProduct: null,
   editingOffer: null,
-  editingBanner: null
+  editingBanner: null,
+  aiChat: {
+    open: false,
+    busy: false,
+    draft: '',
+    error: '',
+    focusOnRender: false,
+    messages: [
+      { role: 'assistant', content: 'هلا بك في متجر وصلة Q 👋 أنا مساعدك الذكي. أقدر أساعدك تختار الإنترنت المناسب، أو أجهز لك طلب فحص تغطية. وش تحتاج؟' }
+    ]
+  }
 };
 
 const app = document.getElementById('app');
@@ -621,6 +631,134 @@ function floatingHtml() {
     ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}" target="_blank" rel="noopener" aria-label="واتساب">◉</a>` : ''}
     <button data-action="open-request" data-type="coverage" aria-label="فحص التغطية">◎</button>
   </div>`;
+}
+
+function aiChatEligible() {
+  return state.view !== 'admin' && (state.customerAuthenticated || state.adminAuthenticated);
+}
+
+function aiChatHtml() {
+  if (!aiChatEligible()) return '';
+  const chat = state.aiChat;
+  const quickQuestions = [
+    'وش أفضل عرض عندكم؟',
+    'أبي أفحص التغطية في حيّي',
+    'قارن لي بين الشركات',
+    'كيف يتم التركيب والتجربة؟'
+  ];
+  const messages = chat.messages.map((message) => `
+    <div class="ai-chat-row ${message.role === 'user' ? 'user' : 'assistant'}">
+      <div class="ai-chat-bubble">${esc(message.content)}</div>
+    </div>`).join('');
+  return `
+    <button class="ai-chat-launcher" data-action="ai-chat-open" aria-haspopup="dialog" aria-expanded="${chat.open}">
+      <span class="ai-chat-launcher-icon" aria-hidden="true">✦</span>
+      <span>مساعد وصلة Q</span>
+    </button>
+    ${chat.open ? `
+    <div class="ai-chat-backdrop" data-action="ai-chat-close" aria-hidden="true"></div>
+    <section class="ai-chat-panel" role="dialog" aria-modal="true" aria-label="مساعد وصلة Q الذكي">
+      <header class="ai-chat-header">
+        <div class="ai-chat-avatar" aria-hidden="true">Q</div>
+        <div class="ai-chat-heading">
+          <strong>مساعد وصلة Q</strong>
+          <span>${state.customerAuthenticated ? 'يرد عليك الآن · ذكاء اصطناعي' : 'معاينة الإدارة · ذكاء اصطناعي'}</span>
+        </div>
+        <button class="ai-chat-close" data-action="ai-chat-close" aria-label="إغلاق المحادثة">×</button>
+      </header>
+      <div class="ai-chat-messages" id="aiChatMessages" aria-live="polite">
+        ${messages}
+        ${chat.busy ? '<div class="ai-chat-row assistant"><div class="ai-chat-bubble ai-chat-typing" aria-label="المساعد يكتب الآن"><span></span><span></span><span></span></div></div>' : ''}
+        ${chat.error ? `<div class="ai-chat-error" role="alert">${esc(chat.error)}</div>` : ''}
+      </div>
+      <div class="ai-chat-quick" aria-label="أسئلة سريعة">
+        ${quickQuestions.map((question) => `<button type="button" data-action="ai-chat-quick" data-question="${esc(question)}" ${chat.busy ? 'disabled' : ''}>${esc(question)}</button>`).join('')}
+      </div>
+      <form id="aiChatForm" class="ai-chat-form">
+        <label class="sr-only" for="aiChatInput">اكتب رسالتك لمساعد وصلة Q</label>
+        <textarea id="aiChatInput" rows="1" maxlength="1000" placeholder="اكتب سؤالك هنا..." ${chat.busy ? 'disabled' : ''}>${esc(chat.draft)}</textarea>
+        <button type="submit" aria-label="إرسال الرسالة" ${chat.busy ? 'disabled' : ''}>➤</button>
+      </form>
+      <p class="ai-chat-note">قد يخطئ الذكاء الاصطناعي؛ الأسعار والتوفر النهائي يؤكده فريق المتجر بعد فحص التغطية.</p>
+    </section>` : ''}`;
+}
+
+function openAiChat() {
+  if (!aiChatEligible()) return;
+  state.aiChat.open = true;
+  state.aiChat.focusOnRender = true;
+  render();
+}
+
+function closeAiChat() {
+  state.aiChat.open = false;
+  state.aiChat.focusOnRender = false;
+  render();
+}
+
+async function sendAiChatMessage(rawMessage) {
+  const content = String(rawMessage || '').trim().slice(0, 1000);
+  if (!content || state.aiChat.busy) return;
+  if (!SUPABASE_CONFIGURED) {
+    state.aiChat.error = 'خدمة المساعد غير مفعّلة بعد. حاول لاحقاً أو تواصل مع المتجر.';
+    render();
+    return;
+  }
+
+  state.aiChat.messages.push({ role: 'user', content });
+  state.aiChat.messages = state.aiChat.messages.slice(-24);
+  state.aiChat.draft = '';
+  state.aiChat.error = '';
+  state.aiChat.busy = true;
+  render();
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 40000);
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/store-ai-chat`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_token: state.customerAuthenticated ? state.customerSessionToken : '',
+        admin_access_token: !state.customerAuthenticated && state.adminAuthenticated && state.session
+          ? state.session.access_token
+          : '',
+        messages: state.aiChat.messages.slice(-12)
+      }),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || typeof data.reply !== 'string') {
+      const error = new Error((data && data.reply) || 'تعذر الرد الآن. حاول مرة أخرى بعد قليل.');
+      error.code = data && data.error_code;
+      throw error;
+    }
+    state.aiChat.messages.push({ role: 'assistant', content: data.reply.slice(0, 3000) });
+    state.aiChat.messages = state.aiChat.messages.slice(-24);
+  } catch (error) {
+    if (error && error.code === 'session_expired' && state.customerAuthenticated) {
+      state.aiChat.open = false;
+      state.aiChat.busy = false;
+      saveCustomerSession('', '');
+      state.customerAuthStep = 'phone';
+      state.customerAuthMessage = 'انتهت جلسة الدخول. سجّل الدخول برقم جوالك مرة أخرى لاستخدام المساعد.';
+      state.view = 'home';
+      render();
+      return;
+    }
+    state.aiChat.error = error && error.name === 'AbortError'
+      ? 'تأخر الرد أكثر من المعتاد. حاول مرة أخرى.'
+      : ((error && error.message) || 'تعذر الرد الآن. حاول مرة أخرى بعد قليل.');
+  } finally {
+    clearTimeout(timer);
+    state.aiChat.busy = false;
+    state.aiChat.focusOnRender = state.aiChat.open;
+    render();
+  }
 }
 
 function modeNoteHtml() {
@@ -1263,6 +1401,7 @@ function render() {
     && !state.customerAuthenticated
     && !state.adminAuthenticated;
   if (customerGateRequired) {
+    document.body.classList.remove('ai-chat-open');
     stopBannerAutoplay();
     app.innerHTML = customerGateHtml();
     bindForms();
@@ -1279,7 +1418,8 @@ function render() {
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)}${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
-    ${floatingHtml()}${bottomNavHtml()}`;
+    ${floatingHtml()}${aiChatHtml()}${bottomNavHtml()}`;
+  document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   bindForms();
 }
 
@@ -1291,6 +1431,35 @@ function formDataObject(form) {
 }
 
 function bindForms() {
+  const aiChatForm = document.getElementById('aiChatForm');
+  const aiChatInput = document.getElementById('aiChatInput');
+  const aiChatMessages = document.getElementById('aiChatMessages');
+  if (aiChatMessages) {
+    requestAnimationFrame(() => { aiChatMessages.scrollTop = aiChatMessages.scrollHeight; });
+  }
+  if (aiChatInput) {
+    aiChatInput.addEventListener('input', () => {
+      state.aiChat.draft = aiChatInput.value.slice(0, 1000);
+      aiChatInput.style.height = 'auto';
+      aiChatInput.style.height = `${Math.min(aiChatInput.scrollHeight, 110)}px`;
+    });
+    aiChatInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (aiChatForm) aiChatForm.requestSubmit();
+      }
+    });
+    if (state.aiChat.focusOnRender) {
+      state.aiChat.focusOnRender = false;
+      requestAnimationFrame(() => aiChatInput.focus({ preventScroll: true }));
+    }
+  }
+  if (aiChatForm) {
+    aiChatForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      sendAiChatMessage(aiChatInput ? aiChatInput.value : state.aiChat.draft);
+    });
+  }
   const search = document.getElementById('searchInput');
   if (search) {
     search.addEventListener('input', () => {
@@ -1757,6 +1926,10 @@ async function submitCustomerOtpVerify(event) {
 async function submitCustomerLogout() {
   const token = state.customerSessionToken;
   saveCustomerSession('', '');
+  state.aiChat.open = false;
+  state.aiChat.draft = '';
+  state.aiChat.error = '';
+  state.aiChat.messages = state.aiChat.messages.slice(0, 1);
   state.customerAuthStep = 'phone';
   state.customerAuthPhone = '';
   state.customerAuthError = '';
@@ -2146,7 +2319,7 @@ function normalizeGreenApiNotificationSettings(data) {
   if (!/^[A-Za-z0-9_-]{3,64}$/.test(idInstance)) {
     throw new Error('معرّف idInstance غير صالح.');
   }
-  if (!/^[A-Za-z0-9._~-]{10,512}$/.test(apiTokenInstance)) {
+  if (!/^[A-Za-z0-9._~-]{10,255}$/.test(apiTokenInstance)) {
     throw new Error('توكن apiTokenInstance غير صالح أو فارغ.');
   }
   if (!/^[1-9][0-9]{7,14}$/.test(recipient)) {
@@ -2300,6 +2473,12 @@ document.addEventListener('click', async (event) => {
     render();
   } else if (action === 'customer-logout') {
     await submitCustomerLogout();
+  } else if (action === 'ai-chat-open') {
+    openAiChat();
+  } else if (action === 'ai-chat-close') {
+    closeAiChat();
+  } else if (action === 'ai-chat-quick') {
+    await sendAiChatMessage(target.dataset.question || '');
   } else if (action === 'nav') {
     state.view = target.dataset.view;
     state.detail = null;
@@ -2394,6 +2573,10 @@ document.addEventListener('click', async (event) => {
   ].includes(action)) {
     await adminAction(action, id);
   }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && state.aiChat.open) closeAiChat();
 });
 
 (async function init() {

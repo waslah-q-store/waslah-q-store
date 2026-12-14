@@ -300,7 +300,7 @@ begin
       using errcode = '22023';
   end if;
 
-  if v_api_token !~ '^[A-Za-z0-9._~-]{10,512}$' then
+  if v_api_token !~ '^[A-Za-z0-9._~-]{10,255}$' then
     raise exception 'توكن apiTokenInstance غير صالح أو فارغ.'
       using errcode = '22023';
   end if;
@@ -409,7 +409,7 @@ begin
     end if;
 
     v_message := v_message || chr(10) ||
-      'رابط المتجر: https://nanox0899.github.io/waslah-q-store/';
+      'رابط المتجر: https://waslah-q-store.github.io/waslah-q-store/';
 
     perform net.http_post(
       url := rtrim(v_api_url, '/') || '/waInstance' || v_id_instance ||
