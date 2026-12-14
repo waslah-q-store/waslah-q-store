@@ -1,5 +1,6 @@
+# لا ترفع أي أسرار. مفتاح anon العام في public/config.js مقصود للنشر،
+# أما service_role وكلمات المرور فلا تدخل المستودع أبداً.
 .env
-node_modules/
-*.log
+.env.*
+!.env.example
 .DS_Store
-data/*.tmp
