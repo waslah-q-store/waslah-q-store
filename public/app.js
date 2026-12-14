@@ -18,7 +18,7 @@ const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم التواصل', co
 function seedDb() {
   const now = '2026-12-14T00:00:00.000Z';
   return {
-    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '' },
+    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', fontScale: 1 },
     products: [
       { id: 1, name: 'STC', operator: 'STC', category: 'router', price: 299, compareAt: null, stock: 10, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
       { id: 2, name: 'Zain', operator: 'Zain', category: 'router', price: 239, compareAt: null, stock: 2, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
@@ -67,6 +67,16 @@ function loadCart() {
 function saveCart() { localStorage.setItem('waslahQCartV1', JSON.stringify(state.cart)); }
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function normalizeFontScale(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 1;
+  return Math.min(1.2, Math.max(0.8, Math.round(number * 100) / 100));
+}
+function applyFontScale(value) {
+  const scale = normalizeFontScale(value);
+  document.documentElement.style.setProperty('--font-scale', String(scale));
+  return scale;
 }
 function money(value) {
   if (value === null || value === undefined || value === '') return '';
@@ -204,7 +214,7 @@ function rest(table, query = '') {
 // Row mappers: database snake_case <-> UI camelCase
 function mapSettings(r) {
   if (!r) return seedDb().settings;
-  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '' };
+  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale) };
 }
 function mapProduct(r) {
   return { id: r.id, name: r.name, operator: r.operator, category: r.category, price: Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), stock: r.stock, trackStock: r.track_stock, status: r.status, description: r.description || '', features: r.features || '', details: r.details || '', imageUrl: r.image_url || '', featured: r.featured, sortOrder: r.sort_order, createdAt: r.created_at, updatedAt: r.updated_at };
@@ -253,6 +263,7 @@ async function loadStore() {
     const seed = seedDb();
     state.mode = 'unconfigured';
     state.settings = seed.settings;
+    applyFontScale(state.settings.fontScale);
     state.products = seed.products;
     state.offers = [];
     return;
@@ -280,6 +291,7 @@ async function refreshStore() {
     sbFetch(rest('offers', 'select=*&status=eq.active&order=id.asc'))
   ]);
   state.settings = mapSettings(settingsRows && settingsRows[0]);
+  applyFontScale(state.settings.fontScale);
   state.products = (productRows || []).map(mapProduct);
   state.offers = (offerRows || []).map(mapOffer).filter(isOfferActive);
   state.loadError = '';
@@ -300,6 +312,7 @@ async function refreshDashboard() {
     requests: (requestRows || []).map(mapRequest)
   };
   state.settings = state.dashboard.settings;
+  applyFontScale(state.settings.fontScale);
 }
 
 async function uploadImageToStorage(dataUrl) {
@@ -804,12 +817,22 @@ function adminSettingsHtml(settings) {
       <div class="field full"><label>شريط إعلاني أعلى المتجر</label><input class="input" name="announcement" value="${esc(settings.announcement)}"></div>
       <div class="field full"><label>ملاحظة فحص التغطية</label><textarea class="input" name="coverageNote">${esc(settings.coverageNote)}</textarea></div>
       <div class="field full"><label>نص التجربة</label><input class="input" name="trialDays" value="${esc(settings.trialDays)}" placeholder="مثال: تجربة من يومين إلى ثلاثة أيام"></div>
+      <div class="field full font-scale-field">
+        <div class="font-scale-head">
+          <label for="fontScaleRange">حجم خط الموقع</label>
+          <output id="fontScaleValue" for="fontScaleRange">${Math.round(normalizeFontScale(settings.fontScale) * 100)}%</output>
+        </div>
+        <input id="fontScaleRange" class="font-scale-range" type="range" name="fontScalePercent" min="80" max="120" step="5" value="${Math.round(normalizeFontScale(settings.fontScale) * 100)}" dir="ltr" aria-describedby="fontScaleHelp">
+        <div class="font-scale-ticks" dir="ltr" aria-hidden="true"><span>80%</span><span>100%</span><span>120%</span></div>
+        <small id="fontScaleHelp">حرّك المنزلق لمعاينة الحجم مباشرة في هذه الصفحة. لن يتغير خط المتجر عند العملاء إلا بعد الضغط على «حفظ الإعدادات».</small>
+      </div>
     </div>
     <button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
   </form>`;
 }
 
 function render() {
+  applyFontScale(state.settings && state.settings.fontScale);
   let main = '';
   if (state.mode === 'loading') main = '<div class="empty">جاري تحميل متجر وصلة Q...</div>';
   else if (state.view === 'home') main = homeHtml();
@@ -888,6 +911,17 @@ function bindForms() {
   if (offerForm) offerForm.addEventListener('submit', submitOffer);
   const settingsForm = document.getElementById('settingsForm');
   if (settingsForm) settingsForm.addEventListener('submit', submitSettings);
+  const fontScaleRange = document.getElementById('fontScaleRange');
+  const fontScaleValue = document.getElementById('fontScaleValue');
+  if (fontScaleRange) {
+    const previewFontScale = () => {
+      const percent = Math.min(120, Math.max(80, Number(fontScaleRange.value) || 100));
+      if (fontScaleValue) fontScaleValue.textContent = `${percent}%`;
+      applyFontScale(percent / 100);
+    };
+    fontScaleRange.addEventListener('input', previewFontScale);
+    fontScaleRange.addEventListener('change', previewFontScale);
+  }
 }
 
 async function resizeImage(file) {
@@ -1116,18 +1150,63 @@ async function submitOffer(event) {
 
 async function submitSettings(event) {
   event.preventDefault();
-  const data = formDataObject(event.currentTarget);
+  const form = event.currentTarget;
+  const data = formDataObject(form);
+  const previousFontScale = normalizeFontScale(state.settings && state.settings.fontScale);
+  const fontScale = normalizeFontScale((Number(data.fontScalePercent) || 100) / 100);
   const payload = {
     store_name: data.storeName, slogan: data.slogan, whatsapp: data.whatsapp,
     announcement: data.announcement, city: data.city,
-    coverage_note: data.coverageNote, trial_days: data.trialDays
+    coverage_note: data.coverageNote, trial_days: data.trialDays,
+    font_scale: fontScale
+  };
+  const revertPreview = () => {
+    applyFontScale(previousFontScale);
+    const range = form.querySelector('#fontScaleRange');
+    const output = form.querySelector('#fontScaleValue');
+    if (range) range.value = String(Math.round(previousFontScale * 100));
+    if (output) output.textContent = `${Math.round(previousFontScale * 100)}%`;
   };
   try {
-    await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payload, prefer: 'return=minimal' });
-    await refreshDashboard(); await refreshStore();
-    toast('تم حفظ الإعدادات.');
+    try {
+      await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payload, prefer: 'return=minimal' });
+    } catch (error) {
+      const message = String(error && error.message || '');
+      const missingFontScaleColumn = /font_scale|PGRST204/i.test(message);
+      if (!missingFontScaleColumn) throw error;
+      // Before the database migration, keep the rest of the settings saveable
+      // and leave the public font at the safe saved/default size.
+      const { font_scale: _fontScale, ...payloadWithoutFontScale } = payload;
+      await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payloadWithoutFontScale, prefer: 'return=minimal' });
+      revertPreview();
+      await refreshDashboard(); await refreshStore();
+      toast('حُفظت الإعدادات، لكن حفظ حجم الخط يحتاج تنفيذ ترحيل قاعدة البيانات أولاً.');
+      render();
+      return;
+    }
+    const savedSettings = {
+      storeName: data.storeName || '', slogan: data.slogan || '', whatsapp: data.whatsapp || '',
+      announcement: data.announcement || '', city: data.city || '',
+      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', fontScale
+    };
+    state.settings = savedSettings;
+    if (state.dashboard) state.dashboard.settings = savedSettings;
+    applyFontScale(fontScale);
+    try {
+      await refreshDashboard(); await refreshStore();
+    } catch {
+      // The PATCH already succeeded; keep the saved value locally if the
+      // follow-up refresh is temporarily unavailable.
+      state.settings = savedSettings;
+      if (state.dashboard) state.dashboard.settings = savedSettings;
+      applyFontScale(fontScale);
+    }
+    toast('تم حفظ الإعدادات وحجم خط الموقع.');
     render();
-  } catch (error) { toast(error.message); }
+  } catch (error) {
+    revertPreview();
+    toast('تعذر حفظ الإعدادات وحجم الخط. أعدنا الحجم السابق، تحقق من الاتصال ثم حاول مرة أخرى.');
+  }
 }
 
 async function updateRequestStatus(id, status) {
