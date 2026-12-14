@@ -50,6 +50,9 @@ const state = {
   adminAuthenticated: false,
   adminUser: null,
   session: null,
+  authFlow: null,
+  authMessage: '',
+  authError: '',
   loadError: '',
   adminTab: 'overview',
   editingProduct: null,
@@ -115,6 +118,53 @@ function loadSession() {
     const parsed = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
     if (parsed && parsed.access_token) { state.session = parsed; state.adminUser = parsed.user || null; }
   } catch {}
+}
+function cleanAuthHash() {
+  try { history.replaceState(null, '', `${location.pathname}${location.search}`); } catch {}
+}
+function processAuthHash() {
+  if (!location.hash || location.hash === '#') return;
+  let params;
+  try { params = new URLSearchParams(location.hash.slice(1)); } catch { return; }
+  const error = params.get('error');
+  const errorDescription = params.get('error_description');
+  if (error || errorDescription) {
+    state.authFlow = null;
+    state.authMessage = '';
+    state.authError = 'رابط الدعوة أو استعادة كلمة المرور منتهٍ أو غير صالح. اطلب رابطاً جديداً من شاشة دخول الإدارة.';
+    state.view = 'admin';
+    cleanAuthHash();
+    return;
+  }
+  const type = params.get('type');
+  if (type !== 'invite' && type !== 'recovery') return;
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (!accessToken || !refreshToken) {
+    state.authFlow = null;
+    state.authMessage = '';
+    state.authError = 'رابط الدعوة أو استعادة كلمة المرور غير مكتمل أو منتهٍ. اطلب رابطاً جديداً من شاشة دخول الإدارة.';
+    state.view = 'admin';
+    cleanAuthHash();
+    return;
+  }
+  const expiresIn = Number(params.get('expires_in'));
+  const expiresAt = Number(params.get('expires_at'));
+  saveSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    token_type: params.get('token_type') || 'bearer',
+    expires_in: Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600,
+    expires_at: Number.isFinite(expiresAt) && expiresAt > 0
+      ? expiresAt
+      : Math.floor(Date.now() / 1000) + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600),
+    user: null
+  });
+  state.authFlow = 'password-setup';
+  state.authMessage = '';
+  state.authError = '';
+  state.adminAuthenticated = false;
+  state.view = 'admin';
 }
 async function sbFetch(path, options = {}) {
   if (!SUPABASE_CONFIGURED) throw new Error('Supabase غير مضبوط بعد: ضع الرابط ومفتاح anon في public/config.js.');
@@ -208,7 +258,8 @@ async function loadStore() {
     return;
   }
   state.mode = 'supabase';
-  loadSession();
+  if (!state.authFlow && !state.authError) processAuthHash();
+  if (!state.authFlow) loadSession();
   try {
     await refreshStore();
   } catch (error) {
@@ -216,7 +267,9 @@ async function loadStore() {
     state.products = [];
     state.offers = [];
   }
-  try { await checkAdmin(); } catch { state.adminAuthenticated = false; }
+  if (!state.authFlow) {
+    try { await checkAdmin(); } catch { state.adminAuthenticated = false; }
+  }
 }
 
 async function refreshStore() {
@@ -545,6 +598,22 @@ function requestHtml() {
     </form>`;
 }
 
+function passwordSetupHtml() {
+  return `${modeNoteHtml()}
+    <div class="login-wrap form-card">
+      <h2 style="margin-top:0">تعيين كلمة مرور لوحة التحكم</h2>
+      <p style="color:var(--muted)">أدخل كلمة مرور جديدة لحساب الإدارة ثم أكّدها. بعد الحفظ ستنتقل مباشرة إلى لوحة التحكم إذا كان بريدك مضافاً إلى جدول الإدارة.</p>
+      ${state.authError ? `<div class="alert">${esc(state.authError)}</div>` : ''}
+      <form id="passwordSetupForm">
+        <div class="field"><label>كلمة المرور الجديدة</label>
+          <input class="input" type="password" name="newPassword" required minlength="6" autocomplete="new-password"></div>
+        <div class="field" style="margin-top:10px"><label>تأكيد كلمة المرور</label>
+          <input class="input" type="password" name="confirmPassword" required minlength="6" autocomplete="new-password"></div>
+        <button class="btn primary" type="submit" style="width:100%;margin-top:14px">حفظ كلمة المرور والدخول</button>
+      </form>
+    </div>`;
+}
+
 function adminLoginHtml() {
   if (state.mode === 'unconfigured') {
     return `${modeNoteHtml()}
@@ -557,6 +626,8 @@ function adminLoginHtml() {
   return `${modeNoteHtml()}
     <div class="login-wrap form-card">
       <h2 style="margin-top:0">لوحة تحكم متجر وصلة Q</h2>
+      ${state.authError ? `<div class="alert">${esc(state.authError)}</div>` : ''}
+      ${state.authMessage ? `<div class="alert">${esc(state.authMessage)}</div>` : ''}
       ${signedInNotAdmin
         ? `<div class="alert">أنت مسجل الدخول بـ ${esc(state.adminUser.email || '')} لكن هذا الحساب ليس في جدول الإدارة <code>admins</code>، لذلك لا تظهر بيانات لوحة التحكم. أضف البريد إلى الجدول من Supabase ثم سجّل الدخول من جديد.</div>
            <button class="btn danger" data-action="logout" style="width:100%;margin-top:12px">تسجيل الخروج</button>`
@@ -567,11 +638,13 @@ function adminLoginHtml() {
              <div class="field" style="margin-top:10px"><label>كلمة المرور</label>
              <input class="input" type="password" name="password" required autocomplete="current-password"></div>
              <button class="btn primary" type="submit" style="width:100%;margin-top:14px">دخول لوحة التحكم</button>
+             <button class="btn" type="button" id="forgotPasswordBtn" style="width:100%;margin-top:10px">نسيت كلمة المرور؟</button>
            </form>`}
     </div>`;
 }
 
 function adminHtml() {
+  if (state.authFlow === 'password-setup') return passwordSetupHtml();
   if (!state.adminAuthenticated) return adminLoginHtml();
   const db = state.dashboard || { products: [], offers: [], requests: [], settings: state.settings };
   const tabs = [
@@ -805,6 +878,10 @@ function bindForms() {
   if (requestForm) requestForm.addEventListener('submit', submitRequest);
   const loginForm = document.getElementById('loginForm');
   if (loginForm) loginForm.addEventListener('submit', submitLogin);
+  const passwordSetupForm = document.getElementById('passwordSetupForm');
+  if (passwordSetupForm) passwordSetupForm.addEventListener('submit', submitPasswordSetup);
+  const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+  if (forgotPasswordBtn) forgotPasswordBtn.addEventListener('click', submitForgotPassword);
   const productForm = document.getElementById('productForm');
   if (productForm) productForm.addEventListener('submit', submitProduct);
   const offerForm = document.getElementById('offerForm');
@@ -893,6 +970,86 @@ async function submitLogin(event) {
   } catch (error) { toast(error.message); }
 }
 
+async function submitPasswordSetup(event) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const password = String(form.get('newPassword') || '');
+  const confirmPassword = String(form.get('confirmPassword') || '');
+  state.authMessage = '';
+  if (password.length < 6) {
+    state.authError = 'كلمة المرور قصيرة؛ أدخل 6 أحرف على الأقل.';
+    render();
+    return;
+  }
+  if (password !== confirmPassword) {
+    state.authError = 'كلمتا المرور غير متطابقتين. أعد إدخالهما وتأكد من تطابقهما.';
+    render();
+    return;
+  }
+  if (!state.session || !state.session.access_token) {
+    state.authFlow = null;
+    state.authError = 'انتهت جلسة رابط الدعوة أو الاستعادة. اطلب رابطاً جديداً من شاشة دخول الإدارة.';
+    cleanAuthHash();
+    render();
+    return;
+  }
+  try {
+    const updatedUser = await sbFetch('/auth/v1/user', { method: 'PUT', auth: true, body: { password } });
+    cleanAuthHash();
+    let user = updatedUser && updatedUser.id ? updatedUser : null;
+    try {
+      const fetchedUser = await sbFetch('/auth/v1/user', { auth: true });
+      if (fetchedUser && fetchedUser.id) user = fetchedUser;
+    } catch {}
+    if (user) saveSession({ ...state.session, user });
+    state.authFlow = null;
+    state.authError = '';
+    let isAdmin = false;
+    try { isAdmin = await checkAdmin(); } catch { isAdmin = false; }
+    state.view = 'admin';
+    if (isAdmin) {
+      await refreshDashboard();
+      await refreshStore();
+      toast('تم تعيين كلمة المرور وتسجيل الدخول إلى لوحة التحكم.');
+    } else {
+      state.authMessage = 'تم تعيين كلمة المرور. إذا لم تظهر لوحة التحكم، تأكد أن بريدك مضاف إلى جدول الإدارة admins ثم سجّل الدخول من جديد.';
+      toast('تم تعيين كلمة المرور.');
+    }
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (error) {
+    const message = String(error && error.message ? error.message : '');
+    state.authError = /password/i.test(message)
+      ? 'تعذر قبول كلمة المرور. اختر كلمة مرور أطول أو مختلفة ثم حاول مرة أخرى.'
+      : 'تعذر تعيين كلمة المرور؛ قد يكون الرابط منتهياً أو الجلسة غير صالحة. اطلب رابطاً جديداً ثم حاول مرة أخرى.';
+    render();
+  }
+}
+
+async function submitForgotPassword() {
+  const emailInput = document.querySelector('#loginForm input[name="email"]');
+  const email = String(emailInput && emailInput.value ? emailInput.value : '').trim();
+  state.authMessage = '';
+  state.authError = '';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    state.authError = 'أدخل بريد الإدارة أولاً ثم اضغط «نسيت كلمة المرور؟».';
+    render();
+    return;
+  }
+  try {
+    const redirectTo = `${location.origin}${location.pathname}`;
+    await sbFetch(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+      method: 'POST',
+      body: { email }
+    });
+    state.authMessage = 'إذا كان هذا البريد مسجلاً لحساب إدارة، فسيصله رابط لتعيين كلمة مرور جديدة. افتح الرابط من البريد ثم عيّن كلمة المرور هنا.';
+    toast('تم إرسال طلب استعادة كلمة المرور.');
+  } catch {
+    state.authError = 'تعذر إرسال رابط الاستعادة الآن. انتظر قليلاً ثم حاول مرة أخرى.';
+  }
+  render();
+}
+
 async function submitLogout() {
   try {
     if (SUPABASE_CONFIGURED && state.session) {
@@ -901,6 +1058,9 @@ async function submitLogout() {
   } catch {}
   saveSession(null);
   state.adminAuthenticated = false;
+  state.authFlow = null;
+  state.authMessage = '';
+  state.authError = '';
   state.dashboard = null;
   state.view = 'admin';
   render();
@@ -1024,7 +1184,7 @@ document.addEventListener('click', async (event) => {
   if (action === 'nav') {
     state.view = target.dataset.view;
     state.detail = null;
-    if (state.view === 'admin' && SUPABASE_CONFIGURED) {
+    if (state.view === 'admin' && SUPABASE_CONFIGURED && !state.authFlow) {
       try {
         if (await checkAdmin()) await refreshDashboard();
       } catch { state.adminAuthenticated = false; }
@@ -1089,6 +1249,7 @@ document.addEventListener('click', async (event) => {
 });
 
 (async function init() {
+  processAuthHash();
   render();
   await loadStore();
   state.cart = state.cart.filter((item) => state.products.some((p) => p.id === item.productId));
