@@ -450,7 +450,8 @@ async function loadStore() {
     return;
   }
   state.mode = 'supabase';
-  if (!state.authFlow && !state.authError) processAuthHash();
+  if (location.hash === '#admin') state.view = 'admin';
+  if (!state.authFlow && !state.authError && location.hash !== '#admin') processAuthHash();
   if (!state.authFlow) loadSession();
   loadCustomerSessionToken();
   try {
@@ -550,7 +551,7 @@ function headerHtml() {
         <div class="header-actions">
           ${themeToggleHtml()}<button class="icon-btn" data-action="nav" data-view="search" aria-label="بحث">⌕</button>
           ${state.customerAuthenticated ? `<span class="customer-chip" title="حساب العميل"><span aria-hidden="true">●</span><span class="customer-phone">${esc(customerPhoneDisplay(state.customerPhone))}</span></span><button class="btn header-btn" data-action="customer-logout">خروج العميل</button>` : ''}
-          <button class="btn header-btn admin-header-btn" data-action="nav" data-view="admin"><span aria-hidden="true">⚙</span><span>لوحة التحكم</span></button>
+          
         </div>
       </div>
     </header>`;
@@ -2583,3 +2584,5 @@ document.addEventListener('keydown', (event) => {
   saveCart();
   render();
 })();
+
+window.addEventListener('hashchange',()=>{if(location.hash==='#admin'){state.view='admin';state.detail=null;render();window.scrollTo({top:0});}});
