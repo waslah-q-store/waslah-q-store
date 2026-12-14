@@ -174,9 +174,7 @@ h1,h2,h3,p,strong,span,div,td,th{overflow-wrap:break-word}
 .banner-viewport{
   position:relative;
   width:100%;
-  aspect-ratio:21/9;
-  max-height:390px;
-  min-height:150px;
+  aspect-ratio:2/1;
   overflow:hidden;
   border-radius:24px;
   background:linear-gradient(145deg,#e6fcf5,#e7f5ff);
@@ -279,7 +277,8 @@ h1,h2,h3,p,strong,span,div,td,th{overflow-wrap:break-word}
 }
 .banner-admin-thumb{
   width:150px;
-  aspect-ratio:21/9;
+  aspect-ratio:2/1;
+  object-position:center;
   object-fit:cover;
   border-radius:12px;
   background:#e6fcf5;
@@ -288,6 +287,49 @@ h1,h2,h3,p,strong,span,div,td,th{overflow-wrap:break-word}
 .banner-admin-main{min-width:0;display:grid;gap:4px;justify-items:start}
 .banner-admin-actions{grid-column:1/-1}
 .banner-limit-note{margin-bottom:14px}
+
+.banner-image-field{gap:8px}
+.banner-upload-frame{
+  position:relative;
+  display:block;
+  width:100%;
+  aspect-ratio:2/1;
+  overflow:hidden;
+  border:2px dashed #63e6be;
+  border-radius:20px;
+  background:linear-gradient(145deg,#e6fcf5,#e7f5ff);
+  cursor:pointer;
+}
+.banner-upload-frame img{
+  width:100%;height:100%;display:block;object-fit:cover;object-position:center;
+}
+.banner-upload-frame img[hidden],.banner-upload-empty[hidden]{display:none!important}
+.banner-safe-area{
+  position:absolute;inset:8%;border:1.5px dashed rgba(8,127,91,.55);border-radius:14px;
+  pointer-events:none;display:flex;align-items:flex-start;justify-content:center;
+}
+.banner-safe-area span{
+  margin-top:6px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.82);
+  color:#087f5b;font-size:calc(10px * var(--font-scale));font-weight:800;line-height:1.4;
+}
+.banner-upload-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;text-align:center;color:#102a43;padding:18px;
+}
+.banner-upload-empty strong{font-size:calc(clamp(24px,5vw,42px) * var(--font-scale));line-height:1.15;letter-spacing:.2px}
+.banner-upload-empty span{font-size:calc(clamp(15px,3vw,22px) * var(--font-scale));font-weight:900;color:#087f5b}
+.banner-upload-empty small{font-size:calc(12px * var(--font-scale));color:#486581;font-weight:700}
+.banner-size-badge{
+  position:absolute;inset-inline-end:10px;bottom:10px;z-index:2;padding:4px 9px;border-radius:999px;
+  background:rgba(16,42,67,.78);color:#fff;font-size:calc(11px * var(--font-scale));font-weight:900;line-height:1.4;
+  direction:ltr;unicode-bidi:isolate;pointer-events:none;
+}
+.banner-image-meta{color:var(--muted);font-size:calc(12px * var(--font-scale));line-height:1.65}
+.banner-image-warning{
+  padding:9px 11px;border-radius:12px;background:#fff8e6;border:1px solid #ffe3a3;color:#7a4b00;
+  font-size:calc(12px * var(--font-scale));line-height:1.65;font-weight:700;
+}
+.banner-crop-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 
 /* Hero */
 .hero{
@@ -776,7 +818,7 @@ th{background:#f8fafc;color:#475467;font-size:calc(11.5px * var(--font-scale))}
   .header-actions .btn{min-height:36px;padding:6px 9px;font-size:calc(11.5px * var(--font-scale));white-space:nowrap}
   .icon-btn{width:36px;min-width:36px;min-height:36px}
   .banner-slider{margin-bottom:12px}
-  .banner-viewport{aspect-ratio:16/8;border-radius:20px;min-height:132px}
+  .banner-viewport{aspect-ratio:2/1;border-radius:20px}
   .banner-caption{inset-inline-start:10px;bottom:10px;max-width:82%;padding:6px 10px;font-size:calc(12px * var(--font-scale))}
   .banner-arrow{width:34px;height:34px;font-size:25px}
   .banner-prev{inset-inline-start:7px}
@@ -868,9 +910,11 @@ th{background:#f8fafc;color:#475467;font-size:calc(11.5px * var(--font-scale))}
   .customer-chip{display:none}
   .header-actions{gap:5px}
   .header-actions .btn{padding-inline:7px;font-size:calc(11px * var(--font-scale))}
-  .banner-viewport{aspect-ratio:16/9;border-radius:17px;min-height:118px}
+  .banner-viewport{aspect-ratio:2/1;border-radius:17px}
   .banner-admin-row{grid-template-columns:minmax(0,1fr)}
   .banner-admin-thumb{width:100%}
+  .banner-crop-controls{grid-template-columns:minmax(0,1fr)}
+  .banner-safe-area span{display:none}
   .hero{padding:14px}
   .hero h1{font-size:calc(19px * var(--font-scale))}
   .grid{grid-template-columns:minmax(0,1fr);gap:10px}

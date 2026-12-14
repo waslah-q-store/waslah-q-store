@@ -48,6 +48,12 @@ const SUPABASE_URL = String(SUPABASE_CONFIG.url || '').trim().replace(/\/$/, '')
 const SUPABASE_ANON_KEY = String(SUPABASE_CONFIG.anonKey || '').trim();
 const SUPABASE_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const ADMIN_EMAIL = 'isabi20220899@gmail.com';
+const BANNER_IMAGE_WIDTH = 1920;
+const BANNER_IMAGE_HEIGHT = 960;
+const BANNER_IMAGE_MIN_WIDTH = 1200;
+const BANNER_IMAGE_MIN_HEIGHT = 600;
+const BANNER_IMAGE_RATIO = 2;
+let bannerPendingFile = null;
 
 function normalizeAdminPassword(value) {
   const password = String(value || '');
@@ -484,9 +490,11 @@ async function refreshDashboard() {
 
 async function uploadImageToStorage(dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.webp`;
+  const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] || blob.type || 'image/webp';
+  const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${extension}`;
   await sbFetch(`/storage/v1/object/product-images/${path}`, {
-    method: 'POST', auth: true, body: blob, contentType: 'image/webp',
+    method: 'POST', auth: true, body: blob, contentType: mime,
     headers: { 'x-upsert': 'false' }
   });
   return `${SUPABASE_URL}/storage/v1/object/public/product-images/${path}`;
@@ -977,6 +985,33 @@ function imageFieldHtml(name, value) {
   </div>`;
 }
 
+function bannerImageFieldHtml(value) {
+  const hasImage = Boolean(value);
+  return `<div class="field full banner-image-field">
+    <label for="bannerImageFile">صورة العرض</label>
+    <label class="banner-upload-frame" for="bannerImageFile" aria-label="اختيار صورة عرض بمقاس 1920 في 960 بكسل">
+      ${hasImage ? `<img id="bannerImagePreview" src="${esc(normalizeImage(value))}" alt="معاينة صورة العرض">` : '<img id="bannerImagePreview" alt="معاينة صورة العرض" hidden>'}
+      <span class="banner-safe-area" aria-hidden="true"><span>المنطقة الآمنة للنصوص والشعارات</span></span>
+      <span id="bannerUploadEmpty" class="banner-upload-empty" ${hasImage ? 'hidden' : ''}>
+        <strong>1920 × 960 بكسل</strong>
+        <span>النسبة 2:1</span>
+        <small>الحد الأدنى 1200 × 600 · اضغط لاختيار الصورة</small>
+      </span>
+      <span class="banner-size-badge">1920 × 960 · 2:1</span>
+    </label>
+    <div id="bannerImageMeta" class="banner-image-meta">${hasImage ? 'الصورة الحالية تظهر داخل إطار موحد 2:1. عند رفع صورة جديدة ستُقص وتُجهز بالمقاس نفسه.' : 'المقاس الموصى به 1920 × 960 بكسل (2:1)، والحد الأدنى 1200 × 600. يفضل JPG أو WebP وحجم أقل من 500KB.'}</div>
+    <div id="bannerImageWarning" class="banner-image-warning" role="status" aria-live="polite" hidden></div>
+    <div class="banner-crop-controls">
+      <div class="field"><label for="bannerCropX">موضع القص أفقياً</label><select class="input" id="bannerCropX"><option value="0">اليسار</option><option value="50" selected>الوسط</option><option value="100">اليمين</option></select></div>
+      <div class="field"><label for="bannerCropY">موضع القص عمودياً</label><select class="input" id="bannerCropY"><option value="0">الأعلى</option><option value="50" selected>الوسط</option><option value="100">الأسفل</option></select></div>
+    </div>
+    <input class="input" id="bannerImageFile" type="file" accept="image/png,image/jpeg,image/webp" data-banner-image-input="imageUrl">
+    <input class="input" id="bannerImageUrl" name="imageUrl" value="${esc(value && !value.startsWith('data:') ? value : '')}" placeholder="أو رابط صورة HTTPS بمقاس 1920 × 960">
+    <input type="hidden" name="imageUrlData" value="${esc(value && value.startsWith('data:') ? value : '')}">
+    <small style="color:var(--muted)">اترك النصوص والشعارات داخل المنطقة الآمنة الوسطى، بعيداً عن الحواف بنحو 8% من كل جهة. الصورة المرفوعة تُقص وتُصغّر تلقائياً إلى 1920 × 960 كحد أقصى قبل رفعها إلى Supabase Storage.</small>
+  </div>`;
+}
+
 function adminProductsHtml(db) {
   const p = state.editingProduct || { name: '', operator: 'STC', category: 'router', price: '', compareAt: '', stock: 0, trackStock: true, status: 'draft', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0 };
   return `<form id="productForm" class="form-card" style="margin-bottom:16px">
@@ -1070,9 +1105,9 @@ function adminBannersHtml(db) {
         <div class="field"><label>رابط عند الضغط (اختياري)</label><input class="input" name="linkUrl" dir="ltr" value="${esc(b.linkUrl || '')}" placeholder="https://example.com أو #offers"></div>
         <div class="field"><label>ترتيب العرض</label><input class="input" type="number" step="1" name="sortOrder" value="${esc(b.sortOrder ?? banners.length + 1)}"></div>
         <label class="checkline"><input type="checkbox" name="isActive" ${b.isActive ? 'checked' : ''}> مفعّلة وتظهر في المتجر</label>
-        ${imageFieldHtml('imageUrl', b.imageUrl || '')}
+        ${bannerImageFieldHtml(b.imageUrl || '')}
       </div>
-      <p class="settings-help">استخدم صورة عريضة واضحة؛ ستُقصّ لتغطية إطار السلايدر دون تشويه. إذا اخترت منتجاً مرتبطاً، يفتح الضغط على الصورة صفحة تفاصيله قبل أي رابط.</p>
+      <p class="settings-help">كل صور العروض تظهر في إطار موحد 1920 × 960 (2:1) على الجوال وسطح المكتب. إذا اخترت منتجاً مرتبطاً، يفتح الضغط على الصورة صفحة تفاصيله قبل أي رابط.</p>
       ${atLimit ? '<div class="alert">وصلت إلى الحد الأقصى: 10 صور عروض. احذف صورة قبل إضافة صورة جديدة.</div>' : ''}
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn primary" type="submit" ${atLimit ? 'disabled' : ''}>${b.id ? 'حفظ التعديل' : 'إضافة الصورة'}</button>
@@ -1241,6 +1276,73 @@ function bindForms() {
       }
     });
   });
+
+  const bannerImageInput = document.querySelector('[data-banner-image-input]');
+  if (bannerImageInput) {
+    const bannerFormEl = bannerImageInput.closest('form');
+    const preview = document.getElementById('bannerImagePreview');
+    const empty = document.getElementById('bannerUploadEmpty');
+    const meta = document.getElementById('bannerImageMeta');
+    const warning = document.getElementById('bannerImageWarning');
+    const hidden = bannerFormEl.querySelector('[name="imageUrlData"]');
+    const urlInput = document.getElementById('bannerImageUrl');
+    const cropX = document.getElementById('bannerCropX');
+    const cropY = document.getElementById('bannerCropY');
+    let bannerUploadSequence = 0;
+    const showBannerPreview = (src) => {
+      if (!preview) return;
+      preview.src = src;
+      preview.hidden = !src;
+      if (empty) empty.hidden = Boolean(src);
+    };
+    const processAndUploadBanner = async () => {
+      if (!bannerPendingFile) return;
+      const sequence = ++bannerUploadSequence;
+      try {
+        toast('جاري قص صورة العرض وتجهيزها بمقاس 1920 × 960...');
+        const result = await processBannerImage(bannerPendingFile, Number(cropX?.value ?? 50), Number(cropY?.value ?? 50));
+        if (sequence !== bannerUploadSequence) return;
+        showBannerPreview(result.dataUrl);
+        if (meta) meta.textContent = `أبعاد الصورة الأصلية: ${result.originalWidth} × ${result.originalHeight} بكسل · بعد المعالجة: ${result.outputWidth} × ${result.outputHeight} بكسل · الحجم التقريبي ${Math.max(1, Math.round(result.bytes / 1024))}KB`;
+        if (warning) {
+          warning.textContent = result.warnings.join(' ');
+          warning.hidden = !result.warnings.length;
+        }
+        if (SUPABASE_CONFIGURED && state.adminAuthenticated) {
+          const publicUrl = await uploadImageToStorage(result.dataUrl);
+          if (sequence !== bannerUploadSequence) return;
+          if (hidden) hidden.value = publicUrl;
+          if (urlInput) urlInput.value = '';
+          toast('تم رفع صورة العرض بالمقاس الموحد، احفظ النموذج لتثبيتها.');
+        } else {
+          if (hidden) hidden.value = result.dataUrl;
+          toast('تم تجهيز صورة العرض بالمقاس الموحد، احفظ النموذج لتثبيتها.');
+        }
+      } catch (error) {
+        if (sequence === bannerUploadSequence) toast(error.message || 'تعذر تجهيز صورة العرض.');
+      }
+    };
+    bannerImageInput.addEventListener('change', async () => {
+      const file = bannerImageInput.files && bannerImageInput.files[0];
+      if (!file) return;
+      bannerPendingFile = file;
+      await processAndUploadBanner();
+    });
+    [cropX, cropY].forEach((select) => {
+      if (select) select.addEventListener('change', processAndUploadBanner);
+    });
+    if (urlInput) urlInput.addEventListener('input', () => {
+      bannerPendingFile = null;
+      bannerUploadSequence += 1;
+      if (hidden) hidden.value = '';
+      const value = urlInput.value.trim();
+      showBannerPreview(value);
+      if (meta) meta.textContent = value
+        ? 'معاينة الرابط داخل إطار 1920 × 960 (2:1). صور الروابط الخارجية لا تُقص أو تُصغّر تلقائياً؛ يفضل أن تكون أبعادها 1920 × 960.'
+        : 'المقاس الموصى به 1920 × 960 بكسل (2:1)، والحد الأدنى 1200 × 600. يفضل JPG أو WebP وحجم أقل من 500KB.';
+      if (warning) warning.hidden = true;
+    });
+  }
   document.querySelectorAll('[data-request-status]').forEach((select) => {
     select.addEventListener('change', async () => {
       try {
@@ -1345,6 +1447,81 @@ function bindForms() {
     fontScaleRange.addEventListener('input', previewFontScale);
     fontScaleRange.addEventListener('change', previewFontScale);
   }
+}
+
+
+function bannerCropRect(width, height, focalX = 50, focalY = 50) {
+  const sourceRatio = width / height;
+  let cropWidth = width;
+  let cropHeight = height;
+  if (sourceRatio > BANNER_IMAGE_RATIO) cropWidth = Math.floor(height * BANNER_IMAGE_RATIO);
+  else if (sourceRatio < BANNER_IMAGE_RATIO) cropHeight = Math.floor(width / BANNER_IMAGE_RATIO);
+  const maxX = Math.max(0, width - cropWidth);
+  const maxY = Math.max(0, height - cropHeight);
+  return {
+    x: Math.round(maxX * Math.min(100, Math.max(0, focalX)) / 100),
+    y: Math.round(maxY * Math.min(100, Math.max(0, focalY)) / 100),
+    width: cropWidth,
+    height: cropHeight
+  };
+}
+
+function dataUrlBytes(dataUrl) {
+  const base64 = String(dataUrl).split(',')[1] || '';
+  return Math.floor(base64.length * 3 / 4);
+}
+
+function encodeBannerCanvas(bitmap, crop, outputWidth) {
+  const canvas = document.createElement('canvas');
+  canvas.width = outputWidth;
+  canvas.height = Math.round(outputWidth / BANNER_IMAGE_RATIO);
+  const context = canvas.getContext('2d');
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+  let best = '';
+  for (const quality of [0.86, 0.78, 0.7, 0.62]) {
+    let dataUrl = canvas.toDataURL('image/webp', quality);
+    if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', quality);
+    best = dataUrl;
+    if (dataUrlBytes(dataUrl) <= 500 * 1024) break;
+  }
+  return best;
+}
+
+async function processBannerImage(file, focalX = 50, focalY = 50) {
+  if (!file.type.startsWith('image/')) throw new Error('الملف المختار ليس صورة.');
+  if (file.size > 15 * 1024 * 1024) throw new Error('حجم الصورة الأصلية أكبر من 15 ميغابايت.');
+  const bitmap = await createImageBitmap(file);
+  const originalWidth = bitmap.width;
+  const originalHeight = bitmap.height;
+  const crop = bannerCropRect(originalWidth, originalHeight, focalX, focalY);
+  let outputWidth = Math.min(BANNER_IMAGE_WIDTH, crop.width);
+  outputWidth -= outputWidth % 2;
+  outputWidth = Math.max(2, outputWidth);
+  let dataUrl = encodeBannerCanvas(bitmap, crop, outputWidth);
+  while (dataUrlBytes(dataUrl) > 500 * 1024 && outputWidth > BANNER_IMAGE_MIN_WIDTH) {
+    outputWidth = Math.max(BANNER_IMAGE_MIN_WIDTH, Math.round(outputWidth * 0.85 / 2) * 2);
+    dataUrl = encodeBannerCanvas(bitmap, crop, outputWidth);
+  }
+  if (bitmap.close) bitmap.close();
+  const warnings = [];
+  if (Math.abs(originalWidth / originalHeight - BANNER_IMAGE_RATIO) / BANNER_IMAGE_RATIO > 0.03) {
+    warnings.push('تنبيه: نسبة الصورة الأصلية ليست قريبة من 2:1، لذلك قُصّت الأطراف لتظهر داخل إطار 1920 × 960 دون تشويه. راجع المعاينة وموضع القص قبل الحفظ.');
+  }
+  if (originalWidth < BANNER_IMAGE_MIN_WIDTH || originalHeight < BANNER_IMAGE_MIN_HEIGHT || crop.width < BANNER_IMAGE_MIN_WIDTH) {
+    warnings.push('تنبيه: أبعاد الصورة أقل من الحد الأدنى الموصى به 1200 × 600، وقد تظهر جودتها ضعيفة على الشاشات الكبيرة.');
+  }
+  if (dataUrlBytes(dataUrl) > 500 * 1024) warnings.push('تنبيه: حجم الصورة بعد المعالجة ما يزال أكبر من 500KB.');
+  return {
+    dataUrl,
+    originalWidth,
+    originalHeight,
+    outputWidth,
+    outputHeight: Math.round(outputWidth / BANNER_IMAGE_RATIO),
+    bytes: dataUrlBytes(dataUrl),
+    warnings
+  };
 }
 
 async function resizeImage(file) {
