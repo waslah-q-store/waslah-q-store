@@ -2520,15 +2520,18 @@ document.addEventListener('click', async (event) => {
     const item = state.products.find((p) => p.id === id);
     state.detail = { kind: 'product', id, item };
     state.view = 'detail';
+    history.pushState(null,'','#product-'+id);
     render(); window.scrollTo({ top: 0 });
   } else if (action === 'detail-offer') {
     const item = state.offers.find((o) => o.id === id);
     state.detail = { kind: 'offer', id, item };
     state.view = 'detail';
+    history.pushState(null,'','#offer-'+id);
     render(); window.scrollTo({ top: 0 });
   } else if (action === 'back') {
-    state.view = state.detail ? 'offers' : 'home';
+    state.view = 'home';
     state.detail = null;
+    history.pushState(null,'',location.pathname+location.search);
     render(); window.scrollTo({ top: 0 });
   } else if (action === 'add-cart') {
     const row = state.cart.find((i) => i.productId === id);
@@ -2584,4 +2587,6 @@ document.addEventListener('keydown', (event) => {
   render();
 })();
 
-window.addEventListener('hashchange',()=>{if(location.hash==='#admin'){state.view='admin';state.detail=null;render();window.scrollTo({top:0});}});
+function openDetailFromHash(){const m=/^#(product|offer)-(\d+)$/.exec(location.hash);if(!m)return false;const id=Number(m[2]);const item=m[1]==='product'?state.products.find(p=>p.id===id):state.offers.find(o=>o.id===id);if(!item)return false;state.detail={kind:m[1],id,item};state.view='detail';render();window.scrollTo({top:0});return true}
+window.addEventListener('hashchange',()=>{if(location.hash==='#admin'){state.view='admin';state.detail=null;render();window.scrollTo({top:0});}else if(!openDetailFromHash()&&state.view==='detail'){state.view='home';state.detail=null;render();}});
+setTimeout(openDetailFromHash,1200);
