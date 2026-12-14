@@ -1092,3 +1092,5 @@ html[data-theme="dark"] .bottom-nav,html[data-theme="dark"] .bottom-nav *{color:
 html[data-theme="dark"] .bottom-nav .active,html[data-theme="dark"] .bottom-nav [aria-current="page"]{color:#3ddc97!important}
 html[data-theme="dark"] table{background:#0e2638;color:#f4fbf8}
 html[data-theme="dark"] tr{border-color:#35566b}
+
+body{font-variant-numeric:lining-nums tabular-nums}

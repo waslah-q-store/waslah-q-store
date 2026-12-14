@@ -180,7 +180,7 @@ function applyFontFamily(value) {
 }
 function money(value) {
   if (value === null || value === undefined || value === '') return '';
-  return `${Number(value).toLocaleString('ar-SA', { maximumFractionDigits: 2 })} ر.س`;
+  return `${Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} ر.س`;
 }
 function toast(message) {
   const el = document.getElementById('toast');
@@ -1323,7 +1323,7 @@ function adminRequestsHtml(db) {
       <div>${esc(r.productName || r.offerTitle || OPERATOR_LABELS[r.operator] || '')}${r.total ? ` · المجموع ${money(r.total)}` : ''}</div>
       ${Array.isArray(r.items) && r.items.length ? `<div class="stock">${r.items.map((i) => `${esc(i.name)} × ${i.quantity}`).join('، ')}</div>` : ''}
       ${r.message ? `<div class="detail-box">${esc(r.message)}</div>` : ''}
-      <div class="stock">${new Date(r.createdAt).toLocaleString('ar-SA')}</div>
+      <div class="stock">${new Date(r.createdAt).toLocaleString('en-US')}</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <select class="input" style="width:auto" data-request-status="${r.id}">
