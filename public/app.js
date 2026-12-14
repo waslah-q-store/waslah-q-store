@@ -842,17 +842,6 @@ function homeHtml() {
     ${bannerSliderHtml()}
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
-    ${hasBanners ? '' : `<section class="hero">
-      <div>
-        <h1>${heroOffer ? esc(heroOffer.title) : 'افحص التغطية واختر الإنترنت الأنسب لموقعك'}</h1>
-        <p>${heroOffer ? esc(heroOffer.description || state.settings.slogan) : esc(state.settings.slogan)}${state.settings.coverageNote ? `<br>${esc(state.settings.coverageNote)}` : ''}</p>
-        ${heroOffer && heroOffer.price !== null && heroOffer.price !== undefined ? `<div class="hero-price">${money(heroOffer.price)}</div>` : ''}
-        ${heroOffer
-          ? `<button class="btn" data-action="detail-offer" data-id="${heroOffer.id}">عرض تفاصيل العرض</button>`
-          : `<button class="btn" data-action="open-request" data-type="coverage">افحص التغطية الآن</button>`}
-      </div>
-      ${heroOffer && heroOffer.imageUrl ? `<img src="${esc(normalizeImage(heroOffer.imageUrl))}" alt="${esc(heroOffer.title)}">` : '<div style="font-size:74px;text-align:center">📶</div>'}
-    </section>`}
 
     ${state.offers.length ? `<section class="section">
       <div class="section-head"><div><h2>العروض المفعّلة</h2><p class="sub">اضغط على أي عرض لعرض تفاصيله</p></div></div>
