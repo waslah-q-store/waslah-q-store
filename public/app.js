@@ -811,7 +811,7 @@ function adminRequestsHtml(db) {
 }
 
 function adminSettingsHtml(settings) {
-  return `<form id="settingsForm" class="form-card">
+  return `<div class="settings-stack"><form id="settingsForm" class="form-card">
     <h3 style="margin-top:0">إعدادات المتجر</h3>
     <div class="form-grid">
       <div class="field"><label>اسم المتجر</label><input class="input" name="storeName" value="${esc(settings.storeName)}"></div>
@@ -832,7 +832,19 @@ function adminSettingsHtml(settings) {
       </div>
     </div>
     <button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
-  </form>`;
+  </form>
+  <form id="greenApiNotificationsForm" class="form-card" autocomplete="off">
+    <h3 style="margin-top:0">تنبيهات واتساب للطلبات الجديدة عبر Green API</h3>
+    <p class="settings-help">اربط رقم واتساب أولاً داخل Green API بمسح رمز QR من هاتفك، ثم انسخ بيانات الـinstance من لوحة Green API إلى الحقول التالية. عند حفظها تُخزّن في Supabase Vault فقط، ولن يظهر التوكن بعد الحفظ. ستصلك رسالة عند إنشاء طلب شراء أو طلب فحص تغطية جديد.</p>
+    <div class="form-grid">
+      <div class="field"><label for="greenApiUrl">apiUrl</label><input class="input" id="greenApiUrl" name="apiUrl" type="url" required dir="ltr" autocomplete="off" placeholder="https://api.green-api.com"></div>
+      <div class="field"><label for="greenIdInstance">idInstance</label><input class="input" id="greenIdInstance" name="idInstance" required dir="ltr" autocomplete="off" placeholder="1101000000"></div>
+      <div class="field"><label for="greenApiToken">apiTokenInstance</label><input class="input" id="greenApiToken" name="apiTokenInstance" type="password" required dir="ltr" autocomplete="new-password" placeholder="الصق التوكن هنا"></div>
+      <div class="field"><label for="greenRecipient">رقم استقبال التنبيه بصيغة دولية</label><input class="input" id="greenRecipient" name="recipient" type="tel" required dir="ltr" autocomplete="off" inputmode="tel" placeholder="9665xxxxxxxx"></div>
+    </div>
+    <p class="settings-help">لتجربة الإرسال والاستقبال من الرقم نفسه، أدخل رقم واتساب المرتبط بـGreen API نفسه في حقل الاستقبال. لا تشارك التوكن مع أي شخص.</p>
+    <button class="btn primary" type="submit" style="margin-top:14px">حفظ وتفعيل تنبيهات Green API</button>
+  </form></div>`;
 }
 
 function render() {
@@ -915,6 +927,8 @@ function bindForms() {
   if (offerForm) offerForm.addEventListener('submit', submitOffer);
   const settingsForm = document.getElementById('settingsForm');
   if (settingsForm) settingsForm.addEventListener('submit', submitSettings);
+  const greenApiNotificationsForm = document.getElementById('greenApiNotificationsForm');
+  if (greenApiNotificationsForm) greenApiNotificationsForm.addEventListener('submit', submitGreenApiNotifications);
   const fontScaleRange = document.getElementById('fontScaleRange');
   const fontScaleValue = document.getElementById('fontScaleValue');
   if (fontScaleRange) {
@@ -1211,6 +1225,72 @@ async function submitSettings(event) {
   } catch (error) {
     revertPreview();
     toast('تعذر حفظ الإعدادات وحجم الخط. أعدنا الحجم السابق، تحقق من الاتصال ثم حاول مرة أخرى.');
+  }
+}
+
+function normalizeGreenApiNotificationSettings(data) {
+  const apiUrl = String(data.apiUrl || '').trim().replace(/\/+$/, '').toLowerCase();
+  const idInstance = String(data.idInstance || '').trim();
+  const apiTokenInstance = String(data.apiTokenInstance || '').trim();
+  let recipient = String(data.recipient || '').replace(/[^0-9]/g, '');
+  if (recipient.startsWith('00')) recipient = recipient.slice(2);
+
+  if (!/^https:\/\/([a-z0-9-]+\.)*(green-api|greenapi)\.com$/.test(apiUrl)) {
+    throw new Error('رابط Green API غير صالح. انسخ apiUrl كما يظهر في لوحة Green API.');
+  }
+  if (!/^[A-Za-z0-9_-]{3,64}$/.test(idInstance)) {
+    throw new Error('معرّف idInstance غير صالح.');
+  }
+  if (!/^[A-Za-z0-9._~-]{10,512}$/.test(apiTokenInstance)) {
+    throw new Error('توكن apiTokenInstance غير صالح أو فارغ.');
+  }
+  if (!/^[1-9][0-9]{7,14}$/.test(recipient)) {
+    throw new Error('رقم استقبال واتساب يجب أن يكون بصيغة دولية صحيحة.');
+  }
+  return { apiUrl, idInstance, apiTokenInstance, recipient };
+}
+
+async function submitGreenApiNotifications(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  let settings;
+  try {
+    settings = normalizeGreenApiNotificationSettings(formDataObject(form));
+  } catch (error) {
+    toast(error.message);
+    return;
+  }
+
+  if (button) button.disabled = true;
+  try {
+    await sbFetch('/rest/v1/rpc/set_green_api_notification_settings', {
+      method: 'POST',
+      auth: true,
+      body: {
+        p_api_url: settings.apiUrl,
+        p_id_instance: settings.idInstance,
+        p_api_token_instance: settings.apiTokenInstance,
+        p_recipient: settings.recipient
+      },
+      prefer: 'return=minimal'
+    });
+    const tokenInput = form.querySelector('[name="apiTokenInstance"]');
+    if (tokenInput) tokenInput.value = '';
+    toast('تم حفظ وتفعيل تنبيهات واتساب عبر Green API. أنشئ طلباً تجريبياً للتحقق من وصول الرسالة.');
+  } catch (error) {
+    const message = String(error && error.message || '');
+    if (/set_green_api_notification_settings|PGRST202|Could not find the function/i.test(message)) {
+      toast('تعذر الحفظ: شغّل ملف supabase/green_api_notifications.sql في Supabase أولاً.');
+    } else if (/غير مصرح|42501|permission denied/i.test(message)) {
+      toast('تعذر الحفظ: هذه العملية متاحة لحساب الإدارة فقط.');
+    } else if (/apiUrl|idInstance|apiTokenInstance|رقم استقبال/.test(message)) {
+      toast(message);
+    } else {
+      toast('تعذر حفظ إعدادات Green API. تحقق من البيانات والاتصال ثم حاول مرة أخرى.');
+    }
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
