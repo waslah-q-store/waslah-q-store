@@ -331,6 +331,15 @@ h1,h2,h3,p,strong,span,div,td,th{overflow-wrap:break-word}
 }
 .banner-crop-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 
+/* Product image: one predictable 4:3 frame in dashboard, cards and details. */
+.product-upload-frame{
+  width:min(100%,640px);
+  aspect-ratio:4/3;
+  justify-self:start;
+}
+.product-upload-frame img{object-fit:cover;object-position:center}
+.product-upload-empty strong{font-size:calc(clamp(24px,5vw,40px) * var(--font-scale))}
+
 /* Hero */
 .hero{
   border-radius:22px;
@@ -443,7 +452,7 @@ textarea.input{min-height:82px;resize:vertical}
   border:0;
   padding:0;
 }
-.card-media img{width:100%;height:100%;object-fit:cover;display:block}
+.card-media img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .placeholder{
   max-width:92%;
   overflow:hidden;
@@ -528,12 +537,15 @@ textarea.input{min-height:82px;resize:vertical}
 .detail{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
 .detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .detail-media{
-  min-height:340px;
+  width:100%;
+  aspect-ratio:4/3;
+  min-height:0;
+  align-self:start;
   background:linear-gradient(145deg,#e6fcf5,#e7f5ff);
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;
 }
-.detail-media img{width:100%;height:100%;max-height:520px;object-fit:cover;display:block}
+.detail-media img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .detail-media .placeholder{font-size:calc(clamp(38px,11vw,58px) * var(--font-scale))!important}
 .detail-body{padding:22px;min-width:0}
 .detail-body h1{font-size:calc(clamp(21px,5.8vw,29px) * var(--font-scale));line-height:1.4;margin:3px 0 7px;color:var(--dark)}
@@ -699,7 +711,7 @@ textarea.input{min-height:82px;resize:vertical}
 table{width:100%;border-collapse:collapse;min-width:720px;font-size:calc(12.5px * var(--font-scale));line-height:1.5}
 th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th{background:#f8fafc;color:#475467;font-size:calc(11.5px * var(--font-scale))}
-.thumb{width:52px;height:42px;object-fit:cover;border-radius:9px;background:#e6fcf5;display:block}
+.thumb{width:52px;aspect-ratio:4/3;height:auto;object-fit:cover;object-position:center;border-radius:9px;background:#e6fcf5;display:block}
 .pill{
   display:inline-flex;align-items:center;max-width:100%;
   border-radius:999px;padding:2px 8px;
@@ -888,7 +900,7 @@ th{background:#f8fafc;color:#475467;font-size:calc(11.5px * var(--font-scale))}
   td:nth-child(6){grid-column:2/4;grid-row:3}
   td:nth-child(7){grid-column:1/4;grid-row:4;padding-top:4px}
   td[colspan]{grid-column:1/4!important;grid-row:auto!important;text-align:center;color:var(--muted)}
-  .thumb{width:52px;height:44px}
+  .thumb{width:52px;height:auto}
   .row-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .row-actions .btn{width:100%;padding-inline:5px}
 }
@@ -914,11 +926,12 @@ th{background:#f8fafc;color:#475467;font-size:calc(11.5px * var(--font-scale))}
   .banner-admin-row{grid-template-columns:minmax(0,1fr)}
   .banner-admin-thumb{width:100%}
   .banner-crop-controls{grid-template-columns:minmax(0,1fr)}
+  .product-upload-frame{width:100%}
   .banner-safe-area span{display:none}
   .hero{padding:14px}
   .hero h1{font-size:calc(19px * var(--font-scale))}
   .grid{grid-template-columns:minmax(0,1fr);gap:10px}
-  .card-media{aspect-ratio:16/10}
+  .card-media{aspect-ratio:4/3}
   .card h3{min-height:0}
   .desc{min-height:0}
   .filters .chip,.admin-tabs .chip{flex-basis:30%}
@@ -928,7 +941,7 @@ th{background:#f8fafc;color:#475467;font-size:calc(11.5px * var(--font-scale))}
   .detail-body{padding:14px}
   .form-card{padding:12px}
   tr{grid-template-columns:46px minmax(0,1fr) auto;padding:10px}
-  .thumb{width:46px;height:40px}
+  .thumb{width:46px;height:auto}
   .row-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
   .row-actions .btn{font-size:calc(11px * var(--font-scale))}
 }

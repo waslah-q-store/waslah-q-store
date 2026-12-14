@@ -53,7 +53,25 @@ const BANNER_IMAGE_HEIGHT = 960;
 const BANNER_IMAGE_MIN_WIDTH = 1200;
 const BANNER_IMAGE_MIN_HEIGHT = 600;
 const BANNER_IMAGE_RATIO = 2;
+const PRODUCT_IMAGE_WIDTH = 1200;
+const PRODUCT_IMAGE_HEIGHT = 900;
+const PRODUCT_IMAGE_MIN_WIDTH = 800;
+const PRODUCT_IMAGE_MIN_HEIGHT = 600;
+const PRODUCT_IMAGE_RATIO = 4 / 3;
+const BANNER_IMAGE_SPEC = {
+  width: BANNER_IMAGE_WIDTH, height: BANNER_IMAGE_HEIGHT,
+  minWidth: BANNER_IMAGE_MIN_WIDTH, minHeight: BANNER_IMAGE_MIN_HEIGHT,
+  ratio: BANNER_IMAGE_RATIO, ratioLabel: '2:1', maxBytes: 500 * 1024,
+  outputStep: 2, label: 'صورة العرض'
+};
+const PRODUCT_IMAGE_SPEC = {
+  width: PRODUCT_IMAGE_WIDTH, height: PRODUCT_IMAGE_HEIGHT,
+  minWidth: PRODUCT_IMAGE_MIN_WIDTH, minHeight: PRODUCT_IMAGE_MIN_HEIGHT,
+  ratio: PRODUCT_IMAGE_RATIO, ratioLabel: '4:3', maxBytes: 400 * 1024,
+  outputStep: 4, label: 'صورة المنتج'
+};
 let bannerPendingFile = null;
+let productPendingFile = null;
 
 function normalizeAdminPassword(value) {
   const password = String(value || '');
@@ -1012,6 +1030,33 @@ function bannerImageFieldHtml(value) {
   </div>`;
 }
 
+function productImageFieldHtml(value) {
+  const hasImage = Boolean(value);
+  return `<div class="field full banner-image-field product-image-field">
+    <label for="productImageFile">صورة المنتج</label>
+    <label class="banner-upload-frame product-upload-frame" for="productImageFile" aria-label="اختيار صورة منتج بمقاس 1200 في 900 بكسل">
+      ${hasImage ? `<img id="productImagePreview" src="${esc(normalizeImage(value))}" alt="معاينة صورة المنتج">` : '<img id="productImagePreview" alt="معاينة صورة المنتج" hidden>'}
+      <span class="banner-safe-area product-safe-area" aria-hidden="true"><span>المنطقة الآمنة للنصوص والشعارات</span></span>
+      <span id="productUploadEmpty" class="banner-upload-empty product-upload-empty" ${hasImage ? 'hidden' : ''}>
+        <strong>1200 × 900 بكسل</strong>
+        <span>النسبة 4:3</span>
+        <small>الحد الأدنى 800 × 600 · اضغط لاختيار الصورة</small>
+      </span>
+      <span class="banner-size-badge product-size-badge">1200 × 900 · 4:3</span>
+    </label>
+    <div id="productImageMeta" class="banner-image-meta product-image-meta">${hasImage ? 'الصورة الحالية تظهر داخل إطار موحد 4:3. عند رفع صورة جديدة ستُقص وتُجهز بالمقاس نفسه.' : 'المقاس الموصى به 1200 × 900 بكسل (4:3)، والحد الأدنى 800 × 600. يفضل JPG أو WebP وحجم أقل من 400KB.'}</div>
+    <div id="productImageWarning" class="banner-image-warning product-image-warning" role="status" aria-live="polite" hidden></div>
+    <div class="banner-crop-controls product-crop-controls">
+      <div class="field"><label for="productCropX">موضع القص أفقياً</label><select class="input" id="productCropX"><option value="0">اليسار</option><option value="50" selected>الوسط</option><option value="100">اليمين</option></select></div>
+      <div class="field"><label for="productCropY">موضع القص عمودياً</label><select class="input" id="productCropY"><option value="0">الأعلى</option><option value="50" selected>الوسط</option><option value="100">الأسفل</option></select></div>
+    </div>
+    <input class="input" id="productImageFile" type="file" accept="image/png,image/jpeg,image/webp" data-product-image-input="imageUrl">
+    <input class="input" id="productImageUrl" name="imageUrl" value="${esc(value && !value.startsWith('data:') ? value : '')}" placeholder="أو رابط صورة HTTPS بمقاس 1200 × 900">
+    <input type="hidden" name="imageUrlData" value="${esc(value && value.startsWith('data:') ? value : '')}">
+    <small style="color:var(--muted)">اترك المنتج والنصوص والشعارات داخل المنطقة الآمنة الوسطى، بعيداً عن الحواف بنحو 8% من كل جهة. الصورة المرفوعة تُقص وتُصغّر تلقائياً إلى 1200 × 900 كحد أقصى قبل رفعها إلى Supabase Storage.</small>
+  </div>`;
+}
+
 function adminProductsHtml(db) {
   const p = state.editingProduct || { name: '', operator: 'STC', category: 'router', price: '', compareAt: '', stock: 0, trackStock: true, status: 'draft', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0 };
   return `<form id="productForm" class="form-card" style="margin-bottom:16px">
@@ -1031,7 +1076,7 @@ function adminProductsHtml(db) {
         <div class="field full"><label>الوصف</label><textarea class="input" name="description">${esc(p.description || '')}</textarea></div>
         <div class="field full"><label>المميزات (كل ميزة في سطر)</label><textarea class="input" name="features">${esc(p.features || '')}</textarea></div>
         <div class="field full"><label>تفاصيل إضافية للعرض</label><textarea class="input" name="details">${esc(p.details || '')}</textarea></div>
-        ${imageFieldHtml('imageUrl', p.imageUrl || '')}
+        ${productImageFieldHtml(p.imageUrl || '')}
       </div>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn primary" type="submit">${p.id ? 'حفظ التعديل' : 'إضافة المنتج'}</button>
@@ -1277,32 +1322,34 @@ function bindForms() {
     });
   });
 
-  const bannerImageInput = document.querySelector('[data-banner-image-input]');
-  if (bannerImageInput) {
-    const bannerFormEl = bannerImageInput.closest('form');
-    const preview = document.getElementById('bannerImagePreview');
-    const empty = document.getElementById('bannerUploadEmpty');
-    const meta = document.getElementById('bannerImageMeta');
-    const warning = document.getElementById('bannerImageWarning');
-    const hidden = bannerFormEl.querySelector('[name="imageUrlData"]');
-    const urlInput = document.getElementById('bannerImageUrl');
-    const cropX = document.getElementById('bannerCropX');
-    const cropY = document.getElementById('bannerCropY');
-    let bannerUploadSequence = 0;
-    const showBannerPreview = (src) => {
+  const bindSizedImageField = (config) => {
+    const input = document.querySelector(config.inputSelector);
+    if (!input) return;
+    const formEl = input.closest('form');
+    const preview = document.getElementById(config.previewId);
+    const empty = document.getElementById(config.emptyId);
+    const meta = document.getElementById(config.metaId);
+    const warning = document.getElementById(config.warningId);
+    const hidden = formEl.querySelector('[name="imageUrlData"]');
+    const urlInput = document.getElementById(config.urlId);
+    const cropX = document.getElementById(config.cropXId);
+    const cropY = document.getElementById(config.cropYId);
+    let uploadSequence = 0;
+    const showPreview = (src) => {
       if (!preview) return;
       preview.src = src;
       preview.hidden = !src;
       if (empty) empty.hidden = Boolean(src);
     };
-    const processAndUploadBanner = async () => {
-      if (!bannerPendingFile) return;
-      const sequence = ++bannerUploadSequence;
+    const processAndUpload = async () => {
+      const pendingFile = config.getPendingFile();
+      if (!pendingFile) return;
+      const sequence = ++uploadSequence;
       try {
-        toast('جاري قص صورة العرض وتجهيزها بمقاس 1920 × 960...');
-        const result = await processBannerImage(bannerPendingFile, Number(cropX?.value ?? 50), Number(cropY?.value ?? 50));
-        if (sequence !== bannerUploadSequence) return;
-        showBannerPreview(result.dataUrl);
+        toast(`جاري قص ${config.spec.label} وتجهيزها بمقاس ${config.spec.width} × ${config.spec.height}...`);
+        const result = await processSizedImage(pendingFile, config.spec, Number(cropX?.value ?? 50), Number(cropY?.value ?? 50));
+        if (sequence !== uploadSequence) return;
+        showPreview(result.dataUrl);
         if (meta) meta.textContent = `أبعاد الصورة الأصلية: ${result.originalWidth} × ${result.originalHeight} بكسل · بعد المعالجة: ${result.outputWidth} × ${result.outputHeight} بكسل · الحجم التقريبي ${Math.max(1, Math.round(result.bytes / 1024))}KB`;
         if (warning) {
           warning.textContent = result.warnings.join(' ');
@@ -1310,39 +1357,59 @@ function bindForms() {
         }
         if (SUPABASE_CONFIGURED && state.adminAuthenticated) {
           const publicUrl = await uploadImageToStorage(result.dataUrl);
-          if (sequence !== bannerUploadSequence) return;
+          if (sequence !== uploadSequence) return;
           if (hidden) hidden.value = publicUrl;
           if (urlInput) urlInput.value = '';
-          toast('تم رفع صورة العرض بالمقاس الموحد، احفظ النموذج لتثبيتها.');
+          toast(`تم رفع ${config.spec.label} بالمقاس الموحد، احفظ النموذج لتثبيتها.`);
         } else {
           if (hidden) hidden.value = result.dataUrl;
-          toast('تم تجهيز صورة العرض بالمقاس الموحد، احفظ النموذج لتثبيتها.');
+          toast(`تم تجهيز ${config.spec.label} بالمقاس الموحد، احفظ النموذج لتثبيتها.`);
         }
       } catch (error) {
-        if (sequence === bannerUploadSequence) toast(error.message || 'تعذر تجهيز صورة العرض.');
+        if (sequence === uploadSequence) toast(error.message || `تعذر تجهيز ${config.spec.label}.`);
       }
     };
-    bannerImageInput.addEventListener('change', async () => {
-      const file = bannerImageInput.files && bannerImageInput.files[0];
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
       if (!file) return;
-      bannerPendingFile = file;
-      await processAndUploadBanner();
+      config.setPendingFile(file);
+      await processAndUpload();
     });
     [cropX, cropY].forEach((select) => {
-      if (select) select.addEventListener('change', processAndUploadBanner);
+      if (select) select.addEventListener('change', processAndUpload);
     });
     if (urlInput) urlInput.addEventListener('input', () => {
-      bannerPendingFile = null;
-      bannerUploadSequence += 1;
+      config.setPendingFile(null);
+      uploadSequence += 1;
       if (hidden) hidden.value = '';
       const value = urlInput.value.trim();
-      showBannerPreview(value);
+      showPreview(value);
       if (meta) meta.textContent = value
-        ? 'معاينة الرابط داخل إطار 1920 × 960 (2:1). صور الروابط الخارجية لا تُقص أو تُصغّر تلقائياً؛ يفضل أن تكون أبعادها 1920 × 960.'
-        : 'المقاس الموصى به 1920 × 960 بكسل (2:1)، والحد الأدنى 1200 × 600. يفضل JPG أو WebP وحجم أقل من 500KB.';
+        ? `معاينة الرابط داخل إطار ${config.spec.width} × ${config.spec.height} (${config.spec.ratioLabel}). صور الروابط الخارجية لا تُقص أو تُصغّر تلقائياً؛ يفضل أن تكون أبعادها ${config.spec.width} × ${config.spec.height}.`
+        : `المقاس الموصى به ${config.spec.width} × ${config.spec.height} بكسل (${config.spec.ratioLabel})، والحد الأدنى ${config.spec.minWidth} × ${config.spec.minHeight}. يفضل JPG أو WebP وحجم أقل من ${Math.round(config.spec.maxBytes / 1024)}KB.`;
       if (warning) warning.hidden = true;
     });
-  }
+  };
+
+  bindSizedImageField({
+    inputSelector: '[data-banner-image-input]',
+    previewId: 'bannerImagePreview', emptyId: 'bannerUploadEmpty',
+    metaId: 'bannerImageMeta', warningId: 'bannerImageWarning',
+    urlId: 'bannerImageUrl', cropXId: 'bannerCropX', cropYId: 'bannerCropY',
+    spec: BANNER_IMAGE_SPEC,
+    getPendingFile: () => bannerPendingFile,
+    setPendingFile: (file) => { bannerPendingFile = file; }
+  });
+  bindSizedImageField({
+    inputSelector: '[data-product-image-input]',
+    previewId: 'productImagePreview', emptyId: 'productUploadEmpty',
+    metaId: 'productImageMeta', warningId: 'productImageWarning',
+    urlId: 'productImageUrl', cropXId: 'productCropX', cropYId: 'productCropY',
+    spec: PRODUCT_IMAGE_SPEC,
+    getPendingFile: () => productPendingFile,
+    setPendingFile: (file) => { productPendingFile = file; }
+  });
+
   document.querySelectorAll('[data-request-status]').forEach((select) => {
     select.addEventListener('change', async () => {
       try {
@@ -1450,12 +1517,12 @@ function bindForms() {
 }
 
 
-function bannerCropRect(width, height, focalX = 50, focalY = 50) {
+function sizedImageCropRect(width, height, ratio, focalX = 50, focalY = 50) {
   const sourceRatio = width / height;
   let cropWidth = width;
   let cropHeight = height;
-  if (sourceRatio > BANNER_IMAGE_RATIO) cropWidth = Math.floor(height * BANNER_IMAGE_RATIO);
-  else if (sourceRatio < BANNER_IMAGE_RATIO) cropHeight = Math.floor(width / BANNER_IMAGE_RATIO);
+  if (sourceRatio > ratio) cropWidth = Math.floor(height * ratio);
+  else if (sourceRatio < ratio) cropHeight = Math.floor(width / ratio);
   const maxX = Math.max(0, width - cropWidth);
   const maxY = Math.max(0, height - cropHeight);
   return {
@@ -1466,15 +1533,23 @@ function bannerCropRect(width, height, focalX = 50, focalY = 50) {
   };
 }
 
+function bannerCropRect(width, height, focalX = 50, focalY = 50) {
+  return sizedImageCropRect(width, height, BANNER_IMAGE_RATIO, focalX, focalY);
+}
+
+function productCropRect(width, height, focalX = 50, focalY = 50) {
+  return sizedImageCropRect(width, height, PRODUCT_IMAGE_RATIO, focalX, focalY);
+}
+
 function dataUrlBytes(dataUrl) {
   const base64 = String(dataUrl).split(',')[1] || '';
   return Math.floor(base64.length * 3 / 4);
 }
 
-function encodeBannerCanvas(bitmap, crop, outputWidth) {
+function encodeSizedCanvas(bitmap, crop, outputWidth, spec) {
   const canvas = document.createElement('canvas');
   canvas.width = outputWidth;
-  canvas.height = Math.round(outputWidth / BANNER_IMAGE_RATIO);
+  canvas.height = Math.round(outputWidth / spec.ratio);
   const context = canvas.getContext('2d');
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
@@ -1484,44 +1559,56 @@ function encodeBannerCanvas(bitmap, crop, outputWidth) {
     let dataUrl = canvas.toDataURL('image/webp', quality);
     if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', quality);
     best = dataUrl;
-    if (dataUrlBytes(dataUrl) <= 500 * 1024) break;
+    if (dataUrlBytes(dataUrl) <= spec.maxBytes) break;
   }
   return best;
 }
 
-async function processBannerImage(file, focalX = 50, focalY = 50) {
+function encodeBannerCanvas(bitmap, crop, outputWidth) {
+  return encodeSizedCanvas(bitmap, crop, outputWidth, BANNER_IMAGE_SPEC);
+}
+
+async function processSizedImage(file, spec, focalX = 50, focalY = 50) {
   if (!file.type.startsWith('image/')) throw new Error('الملف المختار ليس صورة.');
   if (file.size > 15 * 1024 * 1024) throw new Error('حجم الصورة الأصلية أكبر من 15 ميغابايت.');
   const bitmap = await createImageBitmap(file);
   const originalWidth = bitmap.width;
   const originalHeight = bitmap.height;
-  const crop = bannerCropRect(originalWidth, originalHeight, focalX, focalY);
-  let outputWidth = Math.min(BANNER_IMAGE_WIDTH, crop.width);
-  outputWidth -= outputWidth % 2;
-  outputWidth = Math.max(2, outputWidth);
-  let dataUrl = encodeBannerCanvas(bitmap, crop, outputWidth);
-  while (dataUrlBytes(dataUrl) > 500 * 1024 && outputWidth > BANNER_IMAGE_MIN_WIDTH) {
-    outputWidth = Math.max(BANNER_IMAGE_MIN_WIDTH, Math.round(outputWidth * 0.85 / 2) * 2);
-    dataUrl = encodeBannerCanvas(bitmap, crop, outputWidth);
+  const crop = sizedImageCropRect(originalWidth, originalHeight, spec.ratio, focalX, focalY);
+  const align = (value) => Math.max(spec.outputStep, Math.floor(value / spec.outputStep) * spec.outputStep);
+  let outputWidth = align(Math.min(spec.width, crop.width));
+  let dataUrl = encodeSizedCanvas(bitmap, crop, outputWidth, spec);
+  while (dataUrlBytes(dataUrl) > spec.maxBytes && outputWidth > spec.minWidth) {
+    outputWidth = Math.max(spec.minWidth, align(outputWidth * 0.85));
+    dataUrl = encodeSizedCanvas(bitmap, crop, outputWidth, spec);
   }
   if (bitmap.close) bitmap.close();
   const warnings = [];
-  if (Math.abs(originalWidth / originalHeight - BANNER_IMAGE_RATIO) / BANNER_IMAGE_RATIO > 0.03) {
-    warnings.push('تنبيه: نسبة الصورة الأصلية ليست قريبة من 2:1، لذلك قُصّت الأطراف لتظهر داخل إطار 1920 × 960 دون تشويه. راجع المعاينة وموضع القص قبل الحفظ.');
+  if (Math.abs(originalWidth / originalHeight - spec.ratio) / spec.ratio > 0.03) {
+    warnings.push(`تنبيه: نسبة الصورة الأصلية ليست قريبة من ${spec.ratioLabel}، لذلك قُصّت الأطراف لتظهر داخل إطار ${spec.width} × ${spec.height} دون تشويه. راجع المعاينة وموضع القص قبل الحفظ.`);
   }
-  if (originalWidth < BANNER_IMAGE_MIN_WIDTH || originalHeight < BANNER_IMAGE_MIN_HEIGHT || crop.width < BANNER_IMAGE_MIN_WIDTH) {
-    warnings.push('تنبيه: أبعاد الصورة أقل من الحد الأدنى الموصى به 1200 × 600، وقد تظهر جودتها ضعيفة على الشاشات الكبيرة.');
+  if (originalWidth < spec.minWidth || originalHeight < spec.minHeight || crop.width < spec.minWidth || crop.height < spec.minHeight) {
+    warnings.push(`تنبيه: أبعاد الصورة أقل من الحد الأدنى الموصى به ${spec.minWidth} × ${spec.minHeight}، وقد تظهر جودتها ضعيفة على الشاشات الكبيرة.`);
   }
-  if (dataUrlBytes(dataUrl) > 500 * 1024) warnings.push('تنبيه: حجم الصورة بعد المعالجة ما يزال أكبر من 500KB.');
+  const maxKb = Math.round(spec.maxBytes / 1024);
+  if (dataUrlBytes(dataUrl) > spec.maxBytes) warnings.push(`تنبيه: حجم الصورة بعد المعالجة ما يزال أكبر من ${maxKb}KB.`);
   return {
     dataUrl,
     originalWidth,
     originalHeight,
     outputWidth,
-    outputHeight: Math.round(outputWidth / BANNER_IMAGE_RATIO),
+    outputHeight: Math.round(outputWidth / spec.ratio),
     bytes: dataUrlBytes(dataUrl),
     warnings
   };
+}
+
+async function processBannerImage(file, focalX = 50, focalY = 50) {
+  return processSizedImage(file, BANNER_IMAGE_SPEC, focalX, focalY);
+}
+
+async function processProductImage(file, focalX = 50, focalY = 50) {
+  return processSizedImage(file, PRODUCT_IMAGE_SPEC, focalX, focalY);
 }
 
 async function resizeImage(file) {
