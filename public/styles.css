@@ -1077,3 +1077,18 @@ html[data-theme="dark"] [class*="card"],html[data-theme="dark"] .section,html[da
 html[data-theme="dark"] .bottom-nav{background:rgba(13,33,48,.88);border-color:rgba(56,217,169,.20);color:var(--ink)}
 html[data-theme="dark"] .chip{background:#102b3d;color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] .chip.active{background:var(--green);color:#fff}
+
+/* Dark theme readability */
+html[data-theme="dark"]{--ink:#ffffff;--muted:#c9d8d2;--dark:#ffffff;--line:#35566b}
+html[data-theme="dark"] body,html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] p,html[data-theme="dark"] span,html[data-theme="dark"] div,html[data-theme="dark"] label,html[data-theme="dark"] td,html[data-theme="dark"] th,html[data-theme="dark"] li{color:#f4fbf8}
+html[data-theme="dark"] .slogan,html[data-theme="dark"] .muted,html[data-theme="dark"] small,html[data-theme="dark"] .product-desc,html[data-theme="dark"] .description,html[data-theme="dark"] [class*="muted"],html[data-theme="dark"] [class*="subtitle"]{color:#c9d8d2!important}
+html[data-theme="dark"] .logo b,html[data-theme="dark"] .price,html[data-theme="dark"] [class*="price"]{color:#3ddc97!important}
+html[data-theme="dark"] a{color:#7ee2b8}
+html[data-theme="dark"] ::placeholder{color:#9fb6ad!important;opacity:1}
+html[data-theme="dark"] .card,html[data-theme="dark"] [class*="-card"],html[data-theme="dark"] .product-card,html[data-theme="dark"] .offer-card,html[data-theme="dark"] .form-card,html[data-theme="dark"] .detail-card,html[data-theme="dark"] .admin-card,html[data-theme="dark"] .ai-chat-window,html[data-theme="dark"] .ai-chat-messages{background:#0e2638!important;border-color:#35566b!important;box-shadow:0 12px 34px rgba(0,0,0,.42)}
+html[data-theme="dark"] .ai-chat-message,html[data-theme="dark"] .ai-chat-message *{color:#f4fbf8!important}
+html[data-theme="dark"] .ai-chat-message.user{background:#087f5b!important}
+html[data-theme="dark"] .bottom-nav,html[data-theme="dark"] .bottom-nav *{color:#f4fbf8!important}
+html[data-theme="dark"] .bottom-nav .active,html[data-theme="dark"] .bottom-nav [aria-current="page"]{color:#3ddc97!important}
+html[data-theme="dark"] table{background:#0e2638;color:#f4fbf8}
+html[data-theme="dark"] tr{border-color:#35566b}
