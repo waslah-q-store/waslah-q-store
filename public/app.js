@@ -692,6 +692,7 @@ function accountDrawerHtml(){
  return `<div class="drawer-backdrop" data-action="account-menu-close"></div>
  <aside class="account-drawer" role="dialog" aria-label="قائمة حسابي">
   <div class="drawer-head"><div class="drawer-avatar">👤</div><div><strong>حسابي</strong><div class="stock">${state.customerPhone?esc(customerPhoneDisplay(state.customerPhone)):'متجر وصلة Q'}</div></div><button class="btn" data-action="account-menu-close">✕</button></div>
+  <button class="drawer-item" data-action="drawer-register">📝 تسجيل</button>
   <button class="drawer-item" data-action="nav" data-view="account">👤 حسابي</button>
   <button class="drawer-item" data-action="nav" data-view="myorders">📦 طلباتي</button>
   <button class="drawer-item" data-action="nav" data-view="cart">🛒 سلة الطلبات ${cartCount()?`(${cartCount()})`:''}</button>
@@ -2714,7 +2715,7 @@ document.addEventListener('click', async (event) => {
     try{ await sbFetch('/rest/v1/rpc/customer_order_action',{method:'POST',body:{p_phone:phone,p_id:Number(target.dataset.id),p_action:action==='delete-my-order'?'delete':'resend'}});
       state.myOrdersLoaded=false; state.myServerOrders=[]; toast(action==='delete-my-order'?'تم حذف الطلب':'تم إرسال طلبك للموقع بانتظار موافقة الأدمن'); render();
     }catch(e){ toast('تعذر تنفيذ العملية الآن'); }
-  } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
+  } else if (action === 'drawer-register') { state.drawerOpen=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {
