@@ -1415,12 +1415,12 @@ async function submitDevicesBulk(event) {
   }
   if (!rows.length) { toast(skipped ? 'لم تُضف أجهزة: كل الأسطر مكررة أو غير مكتملة.' : 'أدخل جهازاً واحداً على الأقل.'); return; }
   try {
-    await sbFetch(rest('devices'), { method: 'POST', auth: true, body: rows, prefer: 'return=minimal' });
+    await sbFetch(rest('devices', 'on_conflict=serial'), { method: 'POST', auth: true, body: rows, prefer: 'return=minimal,resolution=ignore-duplicates' });
     toast(`تمت إضافة ${rows.length} جهاز${skipped ? `، وتخطي ${skipped} مكرر/غير مكتمل` : ''}.`);
     await refreshDashboard();
     render();
   } catch (error) {
-    toast(/devices|relation|schema cache/i.test(error.message || '') ? 'جدول الأجهزة غير مفعّل بعد. شغّل supabase/devices.sql في Supabase أولاً.' : error.message);
+    toast(/duplicate|unique/i.test(error.message || '') ? 'بعض الأجهزة مضافة من قبل.' : (error.message || 'تعذّرت إضافة الأجهزة.'));
   }
 }
 
