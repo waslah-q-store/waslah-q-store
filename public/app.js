@@ -696,7 +696,7 @@ function accountDrawerHtml(){
   <button class="drawer-item" data-action="nav" data-view="account">👤 حسابي</button>
   <button class="drawer-item" data-action="nav" data-view="myorders">📦 طلباتي</button>
   <button class="drawer-item" data-action="nav" data-view="cart">🛒 سلة الطلبات ${cartCount()?`(${cartCount()})`:''}</button>
-  <button class="drawer-item" data-action="nav" data-view="offers">٪ العروض</button>
+  <div class="drawer-item" style="cursor:default">🎨 الثيمات<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${[['green','أخضر','#0a9d6c'],['blue','أزرق','#1b6ac9'],['purple','بنفسجي','#7c3aed'],['orange','برتقالي','#ea580c'],['pink','وردي','#db2777']].map(t=>`<button data-action="set-theme-color" data-theme="${t[0]}" title="${t[1]}" style="width:38px;height:38px;border-radius:50%;background:${t[2]};border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer"></button>`).join('')}</div></div>
   <button class="drawer-item" data-action="nav" data-view="home">⌂ الرئيسية</button>
   <button class="drawer-item" data-action="nav" data-view="account">🔒 سياسة الخصوصية</button>
   ${wa?`<a class="drawer-item" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 تواصل واتساب</a>`:''}
@@ -2715,7 +2715,7 @@ document.addEventListener('click', async (event) => {
     try{ await sbFetch('/rest/v1/rpc/customer_order_action',{method:'POST',body:{p_phone:phone,p_id:Number(target.dataset.id),p_action:action==='delete-my-order'?'delete':'resend'}});
       state.myOrdersLoaded=false; state.myServerOrders=[]; toast(action==='delete-my-order'?'تم حذف الطلب':'تم إرسال طلبك للموقع بانتظار موافقة الأدمن'); render();
     }catch(e){ toast('تعذر تنفيذ العملية الآن'); }
-  } else if (action === 'drawer-register') { state.accountMenu=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
+  } else if (action === 'set-theme-color') { document.documentElement.dataset.colorTheme=el.dataset.theme; localStorage.setItem('waslahColorTheme',el.dataset.theme); toast('تم تغيير ثيم الموقع 🎨'); } else if (action === 'drawer-register') { state.accountMenu=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {

@@ -1190,3 +1190,12 @@ html[data-theme="dark"] .order-glass{background:#d92d20!important;border-color:#
 
 .coverage-float{position:fixed;inset-inline-end:max(12px,env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;background:linear-gradient(145deg,#1b6ac9,#0b3b5c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 10px 24px rgba(11,59,92,.45);z-index:60}
 @media(max-width:680px){.coverage-float{width:46px;height:46px;bottom:calc(200px + env(safe-area-inset-bottom))}}
+
+html[data-color-theme="blue"] .order-glass,html[data-color-theme="blue"] .nav-btn.home{background:linear-gradient(145deg,#4da3ff,#1b6ac9 55%,#0b3b8c)!important}
+html[data-color-theme="purple"] .order-glass,html[data-color-theme="purple"] .nav-btn.home{background:linear-gradient(145deg,#a78bfa,#7c3aed 55%,#4c1d95)!important}
+html[data-color-theme="orange"] .order-glass,html[data-color-theme="orange"] .nav-btn.home{background:linear-gradient(145deg,#fb923c,#ea580c 55%,#9a3412)!important}
+html[data-color-theme="pink"] .order-glass,html[data-color-theme="pink"] .nav-btn.home{background:linear-gradient(145deg,#f472b6,#db2777 55%,#831843)!important}
+html[data-color-theme="blue"] .offers-ticker{background:linear-gradient(90deg,#0b3b8c,#1b6ac9)}
+html[data-color-theme="purple"] .offers-ticker{background:linear-gradient(90deg,#4c1d95,#7c3aed)}
+html[data-color-theme="orange"] .offers-ticker{background:linear-gradient(90deg,#9a3412,#ea580c)}
+html[data-color-theme="pink"] .offers-ticker{background:linear-gradient(90deg,#831843,#db2777)}
