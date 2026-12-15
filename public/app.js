@@ -2715,7 +2715,7 @@ document.addEventListener('click', async (event) => {
     try{ await sbFetch('/rest/v1/rpc/customer_order_action',{method:'POST',body:{p_phone:phone,p_id:Number(target.dataset.id),p_action:action==='delete-my-order'?'delete':'resend'}});
       state.myOrdersLoaded=false; state.myServerOrders=[]; toast(action==='delete-my-order'?'تم حذف الطلب':'تم إرسال طلبك للموقع بانتظار موافقة الأدمن'); render();
     }catch(e){ toast('تعذر تنفيذ العملية الآن'); }
-  } else if (action === 'drawer-register') { state.drawerOpen=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
+  } else if (action === 'drawer-register') { state.accountMenu=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {
