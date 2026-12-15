@@ -2700,7 +2700,7 @@ document.addEventListener('click', async (event) => {
     ['waslahRegistered','waslahCustomerEmail','waslahCustomerName','waslahCustomerPhone'].forEach(k=>localStorage.removeItem(k));
     state.accountMenu=false; state.welcomeClosed=false; state.view='home';
     await submitCustomerLogout(); state.welcomeClosed=false; state.view='home'; toast('تم تسجيل خروجك'); render(); window.scrollTo({top:0});
-  } else if (action === 'ai-chat-open') {
+  } else if (action === 'ai-chat-open') { if(!localStorage.getItem('waslahRegistered')||localStorage.getItem('waslahRegistered')==='guest'){state.welcomeClosed=false;toast('سجّل أولاً ببريدك الإلكتروني أو رقم هاتفك للتحدث مع المساعد');render();return;}
     openAiChat();
   } else if (action === 'ai-chat-close') {
     closeAiChat();
