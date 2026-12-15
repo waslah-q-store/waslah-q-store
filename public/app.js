@@ -386,7 +386,7 @@ function rest(table, query = '') {
 // Row mappers: database snake_case <-> UI camelCase
 function mapSettings(r) {
   if (!r) return seedDb().settings;
-  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family) };
+  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '' };
 }
 function mapProduct(r) {
   return { id: r.id, name: r.name, operator: r.operator, category: r.category, price: Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), stock: r.stock, trackStock: r.track_stock, status: r.status, description: r.description || '', features: r.features || '', details: r.details || '', imageUrl: r.image_url || '', featured: r.featured, sortOrder: r.sort_order, createdAt: r.created_at, updatedAt: r.updated_at };
@@ -937,7 +937,7 @@ function homeHtml() {
     </section>` : ''}
 
     <section class="section">
-      <div class="offers-ticker"><div class="ticker-track">${state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')}${state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')}</div></div>
+      <div class="offers-ticker"><div class="ticker-track">${state.settings.tickerText?`<span>${esc(state.settings.tickerText)}</span><span>${esc(state.settings.tickerText)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')}</div></div>
       <div id="productGrid">${products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد منتجات مطابقة حالياً.</div>'}</div>
     </section>
 
@@ -1558,7 +1558,7 @@ function adminSettingsHtml(settings) {
         <small id="fontScaleHelp">حرّك المنزلق لمعاينة الحجم مباشرة في هذه الصفحة. لن يتغير خط المتجر عند العملاء إلا بعد الضغط على «حفظ الإعدادات».</small>
       </div>
     </div>
-    <button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
+    <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
   </form>
   <form id="greenApiNotificationsForm" class="form-card" autocomplete="off">
     <h3 style="margin-top:0">تنبيهات واتساب للطلبات الجديدة عبر Green API</h3>
@@ -2421,7 +2421,7 @@ async function submitSettings(event) {
     announcement: data.announcement, city: data.city,
     coverage_note: data.coverageNote, trial_days: data.trialDays,
     font_scale: fontScale,
-    font_family: fontFamily
+    font_family: fontFamily, ticker_text: (data.tickerText||'').slice(0,1000)
   };
   const revertPreview = ({ scale = true, family = true } = {}) => {
     if (scale) {
