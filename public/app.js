@@ -465,8 +465,8 @@ async function loadStore() {
     return;
   }
   state.mode = 'supabase';
-  if (location.hash === '#admin') state.view = 'admin';
-  if (!state.authFlow && !state.authError && location.hash !== '#admin') processAuthHash();
+  if (location.hash === '#waslah-control') state.view = 'admin';
+  if (!state.authFlow && !state.authError && location.hash !== '#waslah-control') processAuthHash();
   if (!state.authFlow) loadSession();
   loadCustomerSessionToken();
   try {
@@ -2832,7 +2832,7 @@ document.addEventListener('keydown', (event) => {
 })();
 
 function openDetailFromHash(){const m=/^#(product|offer)-(\d+)$/.exec(location.hash);if(!m)return false;const id=Number(m[2]);const item=m[1]==='product'?state.products.find(p=>p.id===id):state.offers.find(o=>o.id===id);if(!item)return false;state.detail={kind:m[1],id,item};state.view='detail';render();window.scrollTo({top:0});return true}
-window.addEventListener('hashchange',()=>{if(location.hash==='#admin'){state.view='admin';state.detail=null;render();window.scrollTo({top:0});}else if(!openDetailFromHash()&&state.view==='detail'){state.view='home';state.detail=null;render();}});
+window.addEventListener('hashchange',()=>{if(location.hash==='#waslah-control'){state.view='admin';state.detail=null;render();window.scrollTo({top:0});}else if(!openDetailFromHash()&&state.view==='detail'){state.view='home';state.detail=null;render();}});
 setTimeout(openDetailFromHash,1200);
 setInterval(async () => {
   if (state.view === 'admin' && state.adminAuthenticated) {
