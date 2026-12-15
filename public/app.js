@@ -2680,7 +2680,7 @@ document.addEventListener('click', async (event) => {
     const row = state.cart.find((i) => i.productId === id);
     if (row) row.quantity += 1;
     else state.cart.push({ productId: id, quantity: 1 });
-    saveCart(); toast('أُضيف إلى السلة.'); render();
+    saveCart(); state.view = 'cart'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'qty') {
     const row = state.cart.find((i) => i.productId === id);
     if (row) row.quantity += Number(target.dataset.delta);
