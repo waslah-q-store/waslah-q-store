@@ -744,7 +744,7 @@ function aiChatHtml() {
     </div>`).join('');
   return `
     <button class="ai-chat-launcher" data-action="ai-chat-open" aria-haspopup="dialog" aria-expanded="${chat.open}">
-      <span class="ai-chat-launcher-icon" aria-hidden="true">✦</span>
+      <span class="ai-chat-launcher-icon" aria-hidden="true">✦ AI</span>
       <span>مساعد وصلة Q</span>
     </button>
     ${chat.open ? `
