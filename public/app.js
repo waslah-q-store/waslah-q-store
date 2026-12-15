@@ -677,13 +677,23 @@ function accountHtml() {
   </section>`;
 }
 
+function myOrdersHtml(){
+  let orders = state.myServerOrders || [];
+  if (!state.myOrdersLoaded) { state.myOrdersLoaded=true; const phone=localStorage.getItem('waslahCustomerPhone')||state.customerPhone||'';
+    if(phone) sbFetch('/rest/v1/rpc/get_my_orders',{method:'POST',body:{p_phone:phone}}).then(rows=>{state.myServerOrders=(rows||[]).map(r=>({id:r.id,productName:r.product_name||r.offer_title,type:r.type,city:r.city,district:r.district,total:Number(r.total||0),date:new Date(r.created_at).toLocaleDateString('en-GB'),status:r.status})); if(state.view==='myorders') render();}).catch(()=>{}); }
+  return `<section class="section"><div class="section-head"><div><h2>طلباتي</h2><p class="sub">طلباتك فقط، واضحة ومرتبة</p></div></div>
+  ${orders.length ? orders.map(o=>`<article class="request-row" style="align-items:flex-start"><div style="flex:1"><strong>${esc(o.productName||'طلب')}</strong><div class="stock">${esc(o.date||'')} · ${esc(o.city||'')} ${esc(o.district||'')}</div><span class="pill">${o.total?money(o.total)+' · ':''}${esc(REQUEST_STATUSES[o.status]||'قيد المتابعة')}</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small primary" data-action="resend-my-order" data-id="${o.id}">إرسالها للموقع ليوافق عليها الأدمن</button><button class="btn small danger" data-action="delete-my-order" data-id="${o.id}">حذف</button></div></article>`).join('') : '<div class="empty">لا توجد طلبات بعد.</div>'}
+  </section>`;
+}
+
 function accountDrawerHtml(){
  if(!state.accountMenu) return '';
  const wa=String(state.settings.whatsapp||'').replace(/[^0-9]/g,'');
  return `<div class="drawer-backdrop" data-action="account-menu-close"></div>
  <aside class="account-drawer" role="dialog" aria-label="قائمة حسابي">
   <div class="drawer-head"><div class="drawer-avatar">👤</div><div><strong>حسابي</strong><div class="stock">${state.customerPhone?esc(customerPhoneDisplay(state.customerPhone)):'متجر وصلة Q'}</div></div><button class="btn" data-action="account-menu-close">✕</button></div>
-  <button class="drawer-item" data-action="nav" data-view="account">👤 حسابي وطلباتي</button>
+  <button class="drawer-item" data-action="nav" data-view="account">👤 حسابي</button>
+  <button class="drawer-item" data-action="nav" data-view="myorders">📦 طلباتي</button>
   <button class="drawer-item" data-action="nav" data-view="cart">🛒 سلة الطلبات ${cartCount()?`(${cartCount()})`:''}</button>
   <button class="drawer-item" data-action="nav" data-view="offers">٪ العروض</button>
   <button class="drawer-item" data-action="nav" data-view="home">⌂ الرئيسية</button>
@@ -1587,6 +1597,7 @@ function render() {
   else if (state.view === 'detail') main = detailHtml();
   else if (state.view === 'request') main = requestHtml();
   else if (state.view === 'account') main = accountHtml();
+  else if (state.view === 'myorders') main = myOrdersHtml();
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)} · <button class="link-btn" data-action="nav" data-view="account">سياسة الخصوصية</button>${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
@@ -2698,6 +2709,11 @@ document.addEventListener('click', async (event) => {
   } else if (action === 'customer-logout') {
     ['waslahRegistered','waslahCustomerEmail','waslahCustomerName','waslahCustomerPhone'].forEach(k=>localStorage.removeItem(k));
     state.accountMenu=false; state.welcomeClosed=false; state.view='home'; toast('تم تسجيل خروجك'); render();
+  } else if (action === 'delete-my-order' || action === 'resend-my-order') {
+    const phone=localStorage.getItem('waslahCustomerPhone')||state.customerPhone||'';
+    try{ await sbFetch('/rest/v1/rpc/customer_order_action',{method:'POST',body:{p_phone:phone,p_id:Number(target.dataset.id),p_action:action==='delete-my-order'?'delete':'resend'}});
+      state.myOrdersLoaded=false; state.myServerOrders=[]; toast(action==='delete-my-order'?'تم حذف الطلب':'تم إرسال طلبك للموقع بانتظار موافقة الأدمن'); render();
+    }catch(e){ toast('تعذر تنفيذ العملية الآن'); }
   } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
