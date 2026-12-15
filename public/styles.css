@@ -1144,3 +1144,7 @@ html[data-theme="dark"] .bottom-nav::before{box-shadow:0 34px 0 0 rgba(13,33,48,
 .admin-bell{position:relative;font-size:20px;padding:8px 14px}
 .bell-count{position:absolute;top:-7px;inset-inline-end:-7px;background:#e03131;color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:12px;display:grid;place-items:center;padding:0 5px;animation:bellPulse 1s infinite}
 @keyframes bellPulse{50%{transform:scale(1.18)}}
+
+.welcome-modal{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,92vw);max-height:92vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#102a43);border-radius:24px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.welcome-or{text-align:center;margin:14px 0;color:var(--muted,#667);font-weight:800}
+html[data-theme="dark"] .welcome-modal{background:#0d2233;color:#f4fbf8}

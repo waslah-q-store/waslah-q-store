@@ -683,6 +683,25 @@ function accountDrawerHtml(){
  </aside>`;
 }
 
+function welcomeHtml(){
+ if(localStorage.getItem('waslahRegistered')||state.welcomeClosed) return '';
+ return `<div class="drawer-backdrop"></div><div class="welcome-modal" role="dialog" aria-label="التسجيل">
+ <h2 style="margin:0">أهلاً بك في متجر وصلة Q 👋</h2>
+ <p class="sub">سجّل لتسهيل طلباتك ومتابعتها</p>
+ <form id="welcomePhoneForm" class="form-grid">
+  <div class="field"><label>الاسم</label><input class="input" name="wname" required maxlength="120"></div>
+  <div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div>
+  <button class="btn primary" style="width:100%">📱 التسجيل برقم الهاتف</button>
+ </form>
+ <div class="welcome-or">أو</div>
+ <form id="welcomeEmailForm" class="form-grid">
+  <div class="field"><label>البريد الإلكتروني (Gmail)</label><input class="input" name="wemail" type="email" required placeholder="name@gmail.com" dir="ltr"></div>
+  <button class="btn" style="width:100%">✉️ التسجيل بالبريد الإلكتروني عبر Gmail</button>
+ </form>
+ <button class="btn" data-action="welcome-skip" style="width:100%;margin-top:10px">تصفح المتجر بدون تسجيل</button>
+ </div>`;
+}
+
 function floatingHtml() {
   const whatsapp = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
   return `<div class="floating">
@@ -1565,7 +1584,7 @@ function render() {
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)}${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
-    ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${bottomNavHtml()}`;
+    ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   bindForms();
 }
@@ -1578,6 +1597,8 @@ function formDataObject(form) {
 }
 
 function bindForms() {
+  const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));localStorage.setItem('waslahCustomerPhone',d.get('wphone'));localStorage.setItem('waslahRegistered','phone');state.welcomeClosed=true;toast('تم التسجيل برقم هاتفك ✅');render();});
+  const ef=document.getElementById('welcomeEmailForm'); if(ef) ef.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(ef);localStorage.setItem('waslahCustomerEmail',d.get('wemail'));localStorage.setItem('waslahRegistered','email');state.welcomeClosed=true;toast('تم التسجيل ببريدك الإلكتروني ✅');render();});
   const aiChatForm = document.getElementById('aiChatForm');
   const aiChatInput = document.getElementById('aiChatInput');
   const aiChatMessages = document.getElementById('aiChatMessages');
@@ -2665,6 +2686,7 @@ document.addEventListener('click', async (event) => {
     closeAiChat();
   } else if (action === 'ai-chat-quick') {
     await sendAiChatMessage(target.dataset.question || '');
+  } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {
