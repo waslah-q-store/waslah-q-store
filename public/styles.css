@@ -1101,3 +1101,12 @@ html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="da
 html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .btn.primary *{color:#ffffff!important}
 html[data-theme="dark"] .detail-box{background:#07131c!important;color:#f4fbf8!important;border:1px solid #35566b!important}
 html[data-theme="dark"] .btn:not(.primary){background:#102b3d!important;color:#f4fbf8!important;border-color:#4a6b7f!important}
+*{transition:background-color .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease}
+.product-card,.offer-card,.card,.detail-card{transition:transform .25s ease,box-shadow .25s ease,background-color .35s ease}
+.product-card:hover,.offer-card:hover{transform:translateY(-3px)}
+.btn,.chip,.icon-btn,.bottom-nav a,.bottom-nav button{transition:transform .18s ease,background-color .25s ease,color .25s ease,box-shadow .25s ease}
+.btn:active,.chip:active,.icon-btn:active{transform:scale(.97)}
+@keyframes waslahFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.section,.product-card,.offer-card,.detail-body,.form-card{animation:waslahFadeUp .45s ease both}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
