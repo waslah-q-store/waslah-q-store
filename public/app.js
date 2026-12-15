@@ -649,7 +649,7 @@ function bottomNavHtml() {
 function floatingHtml() {
   const whatsapp = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
   return `<div class="floating">
-    ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}" target="_blank" rel="noopener" aria-label="واتساب">◉</a>` : ''}
+    ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}" target="_blank" rel="noopener" aria-label="واتساب متجر وصلة Q" title="تواصل واتساب">💬</a>` : ''}
   </div>`;
 }
 

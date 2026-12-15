@@ -1114,3 +1114,4 @@ html{scroll-behavior:smooth}
 html[data-theme="dark"] .empty{color:#c9d8d2!important}
 .banner-arrow{background:rgba(255,255,255,.18)!important;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;opacity:.75}
 .banner-arrow:hover{opacity:1;background:rgba(255,255,255,.30)!important}
+.floating a{background:#25d366!important;color:#fff!important;font-size:22px;box-shadow:0 10px 26px rgba(37,211,102,.45)}
