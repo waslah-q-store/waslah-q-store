@@ -642,8 +642,22 @@ function bottomNavHtml() {
     ${item('cart', '🛒', 'السلة')}
     ${item('home', '⌂', 'الرئيسية', 'home')}
     ${item('search', '⌕', 'بحث')}
-    ${item('admin', '⚙', 'حسابي')}
+    ${item('account', '👤', 'حسابي')}
   </nav>`;
+}
+
+function accountHtml() {
+  let orders = [];
+  try { orders = JSON.parse(localStorage.getItem('waslahMyOrders') || '[]'); } catch(e) {}
+  const cartItems = state.cart.map(i=>{const pr=state.products.find(x=>x.id===i.productId);return pr?`<div class="request-row"><strong>${esc(pr.name)}</strong><span>${i.quantity} × ${money(pr.price)}</span></div>`:''}).join('');
+  return `<section class="section"><div class="section-head"><div><h2>حسابي</h2><p class="sub">${state.customerPhone ? esc(customerPhoneDisplay(state.customerPhone)) : 'طلباتك وسلتك محفوظة على هذا الجهاز'}</p></div></div>
+  <h3>سلة الطلبات</h3>${cartItems || '<div class="empty">سلتك فارغة حالياً.</div>'}
+  ${state.cart.length ? '<button class="btn primary" data-action="nav" data-view="cart" style="width:100%;margin-top:10px">إتمام الطلب من السلة</button>' : ''}
+  <h3 style="margin-top:22px">طلباتي</h3>
+  ${orders.length ? orders.map(o=>`<article class="request-row"><div><strong>${esc(o.productName||o.type||'طلب')}</strong><div class="stock">${esc(o.date||'')} · ${esc(o.city||'')} ${esc(o.district||'')}</div></div><span class="pill">${o.total?money(o.total):'قيد المتابعة'}</span></article>`).join('') : '<div class="empty">لا توجد طلبات سابقة على هذا الجهاز بعد. عند إرسال طلب سيظهر هنا.</div>'}
+  <h3 style="margin-top:22px">سياسة الخصوصية</h3>
+  <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>طلباتك الظاهرة هنا محفوظة على جهازك، وبيانات الطلب لدى المتجر محمية ولا يطّلع عليها إلا إدارة المتجر.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
+  </section>`;
 }
 
 function floatingHtml() {
@@ -1523,6 +1537,7 @@ function render() {
   else if (state.view === 'cart') main = cartHtml();
   else if (state.view === 'detail') main = detailHtml();
   else if (state.view === 'request') main = requestHtml();
+  else if (state.view === 'account') main = accountHtml();
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)}${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
@@ -2113,6 +2128,7 @@ async function submitRequest(event) {
     // Public insert only: RLS allows creating a request, never reading them.
     await sbFetch(rest('requests'), { method: 'POST', body: payload, prefer: 'return=minimal' });
     if (payload.type === 'order') { state.cart = []; saveCart(); }
+    try{const my=JSON.parse(localStorage.getItem('waslahMyOrders')||'[]');my.unshift({type:payload.type,productName:payload.product_name||payload.offer_title,city:payload.city,district:payload.district,total:payload.total,date:new Date().toLocaleDateString('en-GB')});localStorage.setItem('waslahMyOrders',JSON.stringify(my.slice(0,20)));}catch(e){}
     toast('تم إرسال طلبك بنجاح، وسنتواصل معك لتأكيد التغطية.');
     state.view = 'home';
     render();
