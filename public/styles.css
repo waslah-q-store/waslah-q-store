@@ -1186,3 +1186,4 @@ html[data-theme="dark"] .order-glass{background:#d92d20!important;border-color:#
 .offers-ticker{overflow:hidden;background:linear-gradient(90deg,#0b3b5c,#0a9d6c);color:#fff;border-radius:14px;padding:10px 0;margin:12px 0;direction:ltr}
 .ticker-track{display:flex;gap:48px;white-space:nowrap;width:max-content;animation:tickerMove 40s linear infinite;font-weight:800}
 @keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker-track{animation-direction:reverse!important}
