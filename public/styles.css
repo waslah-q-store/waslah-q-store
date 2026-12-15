@@ -1161,3 +1161,7 @@ html[data-theme="dark"] .pill{background:#123044!important;color:#bff5df!importa
 html[data-theme="dark"] .price{color:#3ddc97!important}
 html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] td{background:#0d2233!important;color:#f4fbf8!important;border-color:#35566b!important}
 html[data-theme="dark"] .footer{color:#c7d8e2!important}
+html[data-theme="dark"] .step{background:#0d2233!important;color:#f4fbf8!important;border:1px solid #35566b!important}
+html[data-theme="dark"] .step h3,html[data-theme="dark"] .step p{color:#f4fbf8!important}
+html[data-theme="dark"] .step-num{background:#0a9d6c!important;color:#fff!important}
+html[data-theme="dark"] .placeholder,html[data-theme="dark"] .card-media,html[data-theme="dark"] .detail-media{background:linear-gradient(135deg,#0b3b5c,#0a9d6c)!important;color:#fff!important}
