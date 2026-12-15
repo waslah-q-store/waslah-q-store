@@ -866,8 +866,6 @@ function homeHtml() {
     </section>` : ''}
 
     <section class="section">
-      <div class="section-head"><div><h2>جميع المنتجات</h2><p class="sub">اضغط على المنتج لفتح صفحة تفاصيله</p></div></div>
-      <div class="filters">${OPERATORS.map((op) => `<button class="chip ${state.filter === op.value ? 'active' : ''}" data-action="filter" data-filter="${op.value}">${op.label}</button>`).join('')}</div>
       <div class="searchbar"><input class="input" id="searchInput" type="search" placeholder="ابحث عن منتج أو شركة..." value="${esc(state.query)}"></div>
       <div id="productGrid">${products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد منتجات مطابقة حالياً.</div>'}</div>
     </section>
