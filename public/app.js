@@ -112,6 +112,9 @@ const state = {
   editingProduct: null,
   editingOffer: null,
   editingBanner: null,
+  deviceQuery: '',
+  deviceStatusFilter: 'all',
+  devicesUnavailable: false,
   aiChat: {
     open: false,
     busy: false,
@@ -382,6 +385,9 @@ function mapProduct(r) {
 function mapOffer(r) {
   return { id: r.id, title: r.title, operator: r.operator, description: r.description || '', price: r.price === null ? null : Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), discountPercent: r.discount_percent === null ? null : Number(r.discount_percent), imageUrl: r.image_url || '', productId: r.product_id, status: r.status, startsAt: r.starts_at || '', endsAt: r.ends_at || '', featured: r.featured, createdAt: r.created_at, updatedAt: r.updated_at };
 }
+function mapDevice(r) {
+  return { id: r.id, name: r.name || '', serial: r.serial || '', operator: r.operator || '', status: r.status === 'activated' ? 'activated' : 'inactive', requestId: r.request_id || null, notes: r.notes || '', createdAt: r.created_at, updatedAt: r.updated_at };
+}
 function mapRequest(r) {
   return { id: r.id, type: r.type, operator: r.operator, customerName: r.customer_name, phone: r.phone, city: r.city, district: r.district || '', productId: r.product_id, offerId: r.offer_id, productName: r.product_name || '', offerTitle: r.offer_title || '', items: Array.isArray(r.items) ? r.items : [], total: Number(r.total || 0), message: r.message || '', status: r.status, createdAt: r.created_at, updatedAt: r.updated_at };
 }
@@ -505,12 +511,21 @@ async function refreshDashboard() {
   } catch {
     bannerRows = [];
   }
+  let deviceRows = [];
+  state.devicesUnavailable = false;
+  try {
+    deviceRows = await sbFetch(rest('devices', 'select=*&order=created_at.desc,id.desc'), { auth: true });
+  } catch {
+    deviceRows = [];
+    state.devicesUnavailable = true;
+  }
   state.dashboard = {
     settings: mapSettings(settingsRows && settingsRows[0]),
     products: (productRows || []).map(mapProduct),
     offers: (offerRows || []).map(mapOffer),
     banners: sortedBanners((bannerRows || []).map(mapBanner)),
-    requests: (requestRows || []).map(mapRequest)
+    requests: (requestRows || []).map(mapRequest),
+    devices: (deviceRows || []).map(mapDevice)
   };
   state.settings = state.dashboard.settings;
   applyFontScale(state.settings.fontScale);
@@ -1087,15 +1102,16 @@ function adminLoginHtml() {
 function adminHtml() {
   if (state.authFlow === 'password-setup') return passwordSetupHtml();
   if (!state.adminAuthenticated) return adminLoginHtml();
-  const db = state.dashboard || { products: [], offers: [], banners: [], requests: [], settings: state.settings };
+  const db = state.dashboard || { products: [], offers: [], banners: [], requests: [], devices: [], settings: state.settings };
   const tabs = [
-    ['overview', 'نظرة عامة'], ['products', 'العروض والمنتجات'], ['offers', 'تعديل عروض الموقع'], ['banners', 'صور العروض'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
+    ['overview', 'نظرة عامة'], ['products', 'العروض والمنتجات'], ['offers', 'تعديل عروض الموقع'], ['banners', 'صور العروض'], ['devices', 'الأجهزة'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
   ];
   let body = '';
   if (state.adminTab === 'overview') body = adminOverviewHtml(db);
   if (state.adminTab === 'products') body = adminProductsHtml(db);
   if (state.adminTab === 'offers') body = `<div class="alert"><strong>كل عروض الموقع الحالية قابلة للتعديل هنا:</strong> الاسم والشركة والسعر والوصف والمميزات والتفاصيل والصورة والحالة والترتيب. اضغط «تعديل» بجانب أي عرض ثم «حفظ التعديل» وسيظهر التغيير للعملاء.</div>` + adminProductsHtml(db) + adminOffersHtml(db);
   if (state.adminTab === 'banners') body = adminBannersHtml(db);
+  if (state.adminTab === 'devices') body = adminDevicesHtml(db);
   if (state.adminTab === 'requests') body = adminRequestsHtml(db);
   if (state.adminTab === 'settings') body = adminSettingsHtml(db.settings);
   return `${modeNoteHtml()}
@@ -1312,6 +1328,101 @@ function adminBannersHtml(db) {
     </div>`;
 }
 
+
+
+function adminDevicesHtml(db) {
+  const devices = db.devices || [];
+  const requests = db.requests || [];
+  const query = state.deviceQuery.trim().toLowerCase();
+  const filtered = devices.filter((d) => {
+    if (state.deviceStatusFilter !== 'all' && d.status !== state.deviceStatusFilter) return false;
+    if (!query) return true;
+    const linked = requests.find((r) => r.id === d.requestId);
+    return [d.name, d.serial, d.operator, d.notes, linked ? linked.customerName : '', linked ? String(linked.id) : '']
+      .join(' ').toLowerCase().includes(query);
+  });
+  const activated = devices.filter((d) => d.status === 'activated').length;
+  const requestOptions = (selectedId) => `<option value="">بدون ربط بطلب</option>` + requests.map((r) =>
+    `<option value="${r.id}" ${String(selectedId || '') === String(r.id) ? 'selected' : ''}>طلب #${r.id} · ${esc(r.customerName)} · ${esc(r.city || '')}</option>`).join('');
+  return `
+    ${state.devicesUnavailable ? '<div class="alert"><strong>جدول الأجهزة غير مفعّل بعد.</strong> شغّل ملف <code>supabase/devices.sql</code> في Supabase SQL Editor مرة واحدة، ثم حدّث الصفحة.</div>' : ''}
+    <div class="stats">
+      <div class="stat"><strong>${devices.length}</strong><span>كل الأجهزة</span></div>
+      <div class="stat"><strong>${activated}</strong><span>مفعّل</span></div>
+      <div class="stat"><strong>${devices.length - activated}</strong><span>غير مفعّل</span></div>
+    </div>
+    <form id="devicesBulkForm" class="form-card" style="margin-bottom:16px">
+      <h3 style="margin-top:0">إضافة أجهزة دفعة واحدة</h3>
+      <p class="sub">الصق كل جهاز في سطر مستقل. الصيغ المقبولة:<br>
+      <code>الرقم التسلسلي</code><br>
+      <code>اسم الجهاز,الرقم التسلسلي</code><br>
+      <code>اسم الجهاز,الرقم التسلسلي,الشركة</code> (الشركة اختيارية: STC أو Mobily أو Zain أو Salam)</p>
+      <div class="field full"><label>الأجهزة (كل سطر جهاز)</label>
+      <textarea class="input" name="devicesText" rows="7" required placeholder="راوتر زين 5G,SN123456,Zain&#10;SN789012&#10;جهاز STC,ABC999,STC"></textarea></div>
+      <button class="btn primary" type="submit" style="margin-top:12px" ${state.devicesUnavailable ? 'disabled' : ''}>إضافة كل الأجهزة</button>
+      <small style="display:block;margin-top:8px;color:var(--muted)">تُضاف الأجهزة الجديدة بحالة «غير مفعّل». الأرقام التسلسلية المكررة تُتخطى ولا تُكرر.</small>
+    </form>
+    <div class="form-card" style="margin-bottom:16px">
+      <div class="form-grid">
+        <div class="field"><label>بحث في الأجهزة</label><input class="input" id="deviceSearch" type="search" placeholder="الاسم أو الرقم التسلسلي أو الشركة أو العميل..." value="${esc(state.deviceQuery)}"></div>
+        <div class="field"><label>فلترة بالحالة</label>
+          <select class="input" id="deviceStatusFilter">
+            <option value="all" ${state.deviceStatusFilter === 'all' ? 'selected' : ''}>كل الحالات</option>
+            <option value="activated" ${state.deviceStatusFilter === 'activated' ? 'selected' : ''}>مفعّل</option>
+            <option value="inactive" ${state.deviceStatusFilter === 'inactive' ? 'selected' : ''}>غير مفعّل</option>
+          </select></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>الجهاز</th><th>الرقم التسلسلي</th><th>الشركة</th><th>الحالة</th><th>الطلب المرتبط عند التفعيل</th><th>إجراءات</th></tr></thead><tbody>
+      ${filtered.map((d) => {
+        const linked = requests.find((r) => r.id === d.requestId);
+        return `<tr>
+        <td><strong>${esc(d.name)}</strong>${d.notes ? `<div class="stock">${esc(d.notes)}</div>` : ''}</td>
+        <td dir="ltr" style="text-align:right">${esc(d.serial)}</td>
+        <td>${esc(OPERATOR_LABELS[d.operator] || d.operator || '—')}</td>
+        <td><span class="pill ${d.status === 'activated' ? '' : 'gray'}">${d.status === 'activated' ? 'مفعّل' : 'غير مفعّل'}</span>
+          ${linked ? `<div class="stock">طلب #${linked.id} · ${esc(linked.customerName)}</div>` : ''}</td>
+        <td><select class="input" style="min-width:190px" data-device-request="${d.id}" aria-label="اختيار طلب لربط الجهاز">${requestOptions(d.requestId)}</select></td>
+        <td><div class="row-actions">
+          <button class="btn small ${d.status === 'activated' ? '' : 'primary'}" data-action="toggle-device" data-id="${d.id}">${d.status === 'activated' ? 'إلغاء التفعيل' : 'تفعيل'}</button>
+          <button class="btn small danger" data-action="delete-device" data-id="${d.id}">حذف</button>
+        </div></td></tr>`;
+      }).join('') || '<tr><td colspan="6">لا توجد أجهزة مطابقة. أضف أجهزة دفعة واحدة من النموذج أعلاه.</td></tr>'}
+    </tbody></table></div>`;
+}
+
+async function submitDevicesBulk(event) {
+  event.preventDefault();
+  const data = formDataObject(event.target);
+  const existingSerials = new Set(((state.dashboard && state.dashboard.devices) || []).map((d) => String(d.serial).trim().toLowerCase()));
+  const seen = new Set();
+  const rows = [];
+  let skipped = 0;
+  const operatorMap = { stc: 'STC', mobily: 'Mobily', 'موبايلي': 'Mobily', zain: 'Zain', 'زين': 'Zain', salam: 'Salam', 'سلام': 'Salam' };
+  for (const rawLine of String(data.devicesText || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const parts = line.split(/[,،;\t]/).map((part) => part.trim()).filter(Boolean);
+    if (!parts.length) continue;
+    let name; let serial; let operator = null;
+    if (parts.length === 1) { serial = parts[0]; name = parts[0]; }
+    else { name = parts[0]; serial = parts[1]; operator = parts.slice(2).join(' ').trim() || null; }
+    if (operator) operator = operatorMap[operator.toLowerCase()] || operator;
+    const key = String(serial || '').trim().toLowerCase();
+    if (!name || !serial || seen.has(key) || existingSerials.has(key)) { skipped += 1; continue; }
+    seen.add(key);
+    rows.push({ name, serial, operator, status: 'inactive', request_id: null, notes: '' });
+  }
+  if (!rows.length) { toast(skipped ? 'لم تُضف أجهزة: كل الأسطر مكررة أو غير مكتملة.' : 'أدخل جهازاً واحداً على الأقل.'); return; }
+  try {
+    await sbFetch(rest('devices'), { method: 'POST', auth: true, body: rows, prefer: 'return=minimal' });
+    toast(`تمت إضافة ${rows.length} جهاز${skipped ? `، وتخطي ${skipped} مكرر/غير مكتمل` : ''}.`);
+    await refreshDashboard();
+    render();
+  } catch (error) {
+    toast(/devices|relation|schema cache/i.test(error.message || '') ? 'جدول الأجهزة غير مفعّل بعد. شغّل supabase/devices.sql في Supabase أولاً.' : error.message);
+  }
+}
 
 function adminRequestsHtml(db) {
   if (!db.requests.length) return '<div class="empty">لا توجد طلبات أو طلبات فحص تغطية بعد.</div>';
@@ -1622,6 +1733,20 @@ function bindForms() {
   if (bannerForm) bannerForm.addEventListener('submit', submitBanner);
   const settingsForm = document.getElementById('settingsForm');
   if (settingsForm) settingsForm.addEventListener('submit', submitSettings);
+  const devicesBulkForm = document.getElementById('devicesBulkForm');
+  if (devicesBulkForm) devicesBulkForm.addEventListener('submit', submitDevicesBulk);
+  const deviceSearch = document.getElementById('deviceSearch');
+  if (deviceSearch) deviceSearch.addEventListener('input', () => {
+    state.deviceQuery = deviceSearch.value;
+    render();
+    const next = document.getElementById('deviceSearch');
+    if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+  });
+  const deviceStatusFilter = document.getElementById('deviceStatusFilter');
+  if (deviceStatusFilter) deviceStatusFilter.addEventListener('change', () => {
+    state.deviceStatusFilter = deviceStatusFilter.value;
+    render();
+  });
   const greenApiNotificationsForm = document.getElementById('greenApiNotificationsForm');
   if (greenApiNotificationsForm) greenApiNotificationsForm.addEventListener('submit', submitGreenApiNotifications);
   const bannerSlider = document.getElementById('bannerSlider');
@@ -2428,6 +2553,22 @@ async function adminAction(action, id) {
         })));
         toast('تم تحديث ترتيب صور العروض.');
       }
+    } else if (action === 'toggle-device') {
+      const row = (db.devices || []).find((d) => d.id === id);
+      if (!row) return;
+      if (row.status === 'activated') {
+        await sbFetch(rest('devices', `id=eq.${encodeURIComponent(id)}`), { method: 'PATCH', auth: true, body: { status: 'inactive', request_id: null }, prefer: 'return=minimal' });
+        toast('تم إلغاء تفعيل الجهاز وفك ربطه بالطلب.');
+      } else {
+        const select = document.querySelector(`[data-device-request="${id}"]`);
+        const requestId = select && select.value ? Number(select.value) : null;
+        await sbFetch(rest('devices', `id=eq.${encodeURIComponent(id)}`), { method: 'PATCH', auth: true, body: { status: 'activated', request_id: requestId }, prefer: 'return=minimal' });
+        toast(requestId ? `تم تفعيل الجهاز وربطه بالطلب #${requestId}.` : 'تم تفعيل الجهاز بدون ربط بطلب.');
+      }
+    } else if (action === 'delete-device') {
+      if (!confirm('حذف هذا الجهاز نهائياً؟')) return;
+      await sbFetch(rest('devices', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
+      toast('تم حذف الجهاز.');
     } else if (action === 'delete-request') {
       if (!confirm('حذف هذا الطلب نهائياً؟')) return;
       await sbFetch(rest('requests', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
@@ -2571,7 +2712,7 @@ document.addEventListener('click', async (event) => {
   } else if ([
     'edit-product', 'cancel-product-edit', 'duplicate-product', 'delete-product',
     'edit-offer', 'cancel-offer-edit', 'duplicate-offer', 'delete-offer',
-    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'delete-request'
+    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'delete-request', 'toggle-device', 'delete-device'
   ].includes(action)) {
     await adminAction(action, id);
   }
