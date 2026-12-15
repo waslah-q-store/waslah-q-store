@@ -813,7 +813,7 @@ function productCard(product) {
       <div class="price-row"><span class="price">${money(product.price)}</span>${product.compareAt ? `<span class="old-price">${money(product.compareAt)}</span>` : ''}</div>
       <div class="stock">${product.trackStock ? (available ? `متوفر · المخزون ${product.stock}` : 'غير متوفر حالياً') : 'متوفر'}</div>
       <div class="card-actions">
-        <button class="btn primary" data-action="add-cart" data-id="${product.id}" ${available ? '' : 'disabled'}>أضف إلى السلة</button>
+        <button class="btn primary" data-action="request-product" data-id="${product.id}" ${available ? '' : 'disabled'}>اطلب الآن</button><button class="btn" data-action="add-cart" data-id="${product.id}" ${available ? '' : 'disabled'}>السلة</button>
         <button class="btn" data-action="detail-product" data-id="${product.id}">التفاصيل</button>
       </div>
     </div>
@@ -876,6 +876,12 @@ function homeHtml() {
         <div class="step"><div class="step-num">2</div><h3>نركّب ونفعّل</h3><p>يصل المندوب إلى موقعك ويساعدك في التركيب والتفعيل.</p></div>
         <div class="step"><div class="step-num">3</div><h3>تجرّب وتحكم</h3><p>${state.settings.trialDays ? esc(state.settings.trialDays) : 'جرّب الخدمة واحكم على مناسبتها لك.'}</p></div>
       </div>
+    </section>
+    <section class="section"><div class="section-head"><div><h2>الأسئلة الشائعة</h2></div></div>
+      <details class="detail-box"><summary><strong>كيف يتم التركيب؟</strong></summary><p>نفحص التغطية في موقعك أولاً، ثم يصلك المندوب للتركيب والتفعيل.</p></details>
+      <details class="detail-box"><summary><strong>هل توجد تجربة؟</strong></summary><p>تجرّب الخدمة من يومين إلى ثلاثة أيام وتحكم على مناسبتها لك.</p></details>
+      <details class="detail-box"><summary><strong>كيف أطلب؟</strong></summary><p>اختر العرض واضغط اطلب الآن، وسجّل اسمك ورقم جوالك ومدينتك وحيّك وسنتواصل معك.</p></details>
+      <details class="detail-box"><summary><strong>هل الأسعار شاملة؟</strong></summary><p>تفاصيل كل عرض وسعره الشهري وشروطه مكتوبة في صفحة العرض، ونؤكدها لك قبل إتمام الطلب.</p></details>
     </section>`;
 }
 
