@@ -654,14 +654,15 @@ function bottomNavHtml() {
 }
 
 function accountHtml() {
-  let orders = [];
-  try { orders = JSON.parse(localStorage.getItem('waslahMyOrders') || '[]'); } catch(e) {}
+  let orders = state.myServerOrders || [];
+  if (!state.myOrdersLoaded) { state.myOrdersLoaded = true; const phone = localStorage.getItem('waslahCustomerPhone') || state.customerPhone || '';
+    if (phone) sbFetch('/rest/v1/rpc/get_my_orders', { method:'POST', body:{p_phone:phone} }).then(rows=>{ state.myServerOrders=(rows||[]).map(r=>({productName:r.product_name||r.offer_title,type:r.type,city:r.city,district:r.district,total:Number(r.total||0),date:new Date(r.created_at).toLocaleDateString('en-GB'),status:r.status})); if(state.view==='account') render(); }).catch(()=>{}); }
   const cartItems = state.cart.map(i=>{const pr=state.products.find(x=>x.id===i.productId);return pr?`<div class="request-row"><strong>${esc(pr.name)}</strong><span>${i.quantity} × ${money(pr.price)}</span></div>`:''}).join('');
   return `<section class="section"><div class="section-head"><div><h2>حسابي</h2><p class="sub">${state.customerPhone ? esc(customerPhoneDisplay(state.customerPhone)) : 'طلباتك وسلتك محفوظة على هذا الجهاز'}</p></div></div>
   <h3>سلة الطلبات</h3>${cartItems || '<div class="empty">سلتك فارغة حالياً.</div>'}
   ${state.cart.length ? '<button class="btn primary" data-action="nav" data-view="cart" style="width:100%;margin-top:10px">إتمام الطلب من السلة</button>' : ''}
   <h3 style="margin-top:22px">طلباتي</h3>
-  ${orders.length ? orders.map(o=>`<article class="request-row"><div><strong>${esc(o.productName||o.type||'طلب')}</strong><div class="stock">${esc(o.date||'')} · ${esc(o.city||'')} ${esc(o.district||'')}</div></div><span class="pill">${o.total?money(o.total):'قيد المتابعة'}</span></article>`).join('') : '<div class="empty">لا توجد طلبات سابقة على هذا الجهاز بعد. عند إرسال طلب سيظهر هنا.</div>'}
+  ${orders.length ? orders.map(o=>`<article class="request-row"><div><strong>${esc(o.productName||o.type||'طلب')}</strong><div class="stock">${esc(o.date||'')} · ${esc(o.city||'')} ${esc(o.district||'')}</div></div><span class="pill">${o.total?money(o.total):''} ${esc(REQUEST_STATUSES[o.status]||'قيد المتابعة')}</span></article>`).join('') : '<div class="empty">لا توجد طلبات سابقة على هذا الجهاز بعد. عند إرسال طلب سيظهر هنا.</div>'}
   <h3 style="margin-top:22px">سياسة الخصوصية</h3>
   <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>طلباتك الظاهرة هنا محفوظة على جهازك، وبيانات الطلب لدى المتجر محمية ولا يطّلع عليها إلا إدارة المتجر.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
   </section>`;
