@@ -1099,3 +1099,4 @@ html[data-theme="dark"] .detail-body,html[data-theme="dark"] .order-form,html[da
 html[data-theme="dark"] .detail-body .price,html[data-theme="dark"] .detail-body [class*="price"]{color:#3ddc97!important}
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#07131c!important;color:#ffffff!important;border:1px solid #4a6b7f!important}
 html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .btn.primary *{color:#ffffff!important}
+html[data-theme="dark"] .detail-box{background:#07131c!important;color:#f4fbf8!important;border:1px solid #35566b!important}
