@@ -1115,3 +1115,7 @@ html[data-theme="dark"] .empty{color:#c9d8d2!important}
 .banner-arrow{background:rgba(255,255,255,.18)!important;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;opacity:.75}
 .banner-arrow:hover{opacity:1;background:rgba(255,255,255,.30)!important}
 .floating a{background:#25d366!important;color:#fff!important;font-size:22px;box-shadow:0 10px 26px rgba(37,211,102,.45)}
+.ai-chat-launcher{inset-inline-start:auto;inset-inline-end:max(12px,env(safe-area-inset-right));bottom:calc(151px + env(safe-area-inset-bottom));width:50px;height:50px;min-height:50px;padding:0;border-radius:50%;justify-content:center}
+.ai-chat-launcher>span:last-child{display:none}
+.ai-chat-launcher-icon{width:auto;height:auto;background:transparent;font-size:22px}
+@media(max-width:680px){.ai-chat-launcher{width:46px;height:46px;min-height:46px;bottom:calc(143px + env(safe-area-inset-bottom))}}
