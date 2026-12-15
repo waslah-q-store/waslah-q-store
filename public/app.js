@@ -563,7 +563,7 @@ async function uploadImageToStorage(dataUrl) {
 
 
 function currentTheme(){try{return localStorage.getItem('waslahQTheme')==='dark'?'dark':'light'}catch{return 'light'}}
-function applyTheme(theme){document.documentElement.dataset.theme=theme;try{localStorage.setItem('waslahQTheme',theme)}catch{}}
+function applyTheme(theme){document.documentElement.dataset.theme=theme;document.documentElement.dataset.colorTheme=localStorage.getItem('waslahColorTheme')||'green';try{localStorage.setItem('waslahQTheme',theme)}catch{}}
 applyTheme(currentTheme());
 function themeToggleHtml(){const dark=currentTheme()==='dark';return `<button class="icon-btn theme-toggle" data-action="theme-toggle" aria-label="${dark?'الثيم الفاتح':'الثيم الداكن'}" title="${dark?'الثيم الفاتح':'الثيم الداكن'}">${dark?'☀':'☾'}</button>`}
 function headerHtml() {
@@ -2715,7 +2715,7 @@ document.addEventListener('click', async (event) => {
     try{ await sbFetch('/rest/v1/rpc/customer_order_action',{method:'POST',body:{p_phone:phone,p_id:Number(target.dataset.id),p_action:action==='delete-my-order'?'delete':'resend'}});
       state.myOrdersLoaded=false; state.myServerOrders=[]; toast(action==='delete-my-order'?'تم حذف الطلب':'تم إرسال طلبك للموقع بانتظار موافقة الأدمن'); render();
     }catch(e){ toast('تعذر تنفيذ العملية الآن'); }
-  } else if (action === 'set-theme-color') { document.documentElement.dataset.colorTheme=el.dataset.theme; localStorage.setItem('waslahColorTheme',el.dataset.theme); toast('تم تغيير ثيم الموقع 🎨'); } else if (action === 'drawer-register') { state.accountMenu=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
+  } else if (action === 'set-theme-color') { document.documentElement.dataset.colorTheme=target.dataset.theme; localStorage.setItem('waslahColorTheme',target.dataset.theme); toast('تم تغيير ثيم الموقع 🎨'); } else if (action === 'drawer-register') { state.accountMenu=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {
