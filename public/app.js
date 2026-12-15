@@ -698,11 +698,11 @@ function welcomeHtml(){
  return `<div class="drawer-backdrop"></div><div class="welcome-modal" role="dialog" aria-label="التسجيل">
  <h2 style="margin:0">أهلاً بك في متجر وصلة Q 👋</h2>
  <p class="sub">سجّل لتسهيل طلباتك ومتابعتها</p>
- <form id="welcomePhoneForm" class="form-grid">
+ ${state.welcomeStep==='code'?`<form id="welcomeCodeForm" class="form-grid"><p class="sub">أرسلنا كود التحقق إلى واتساب رقمك، أدخله هنا</p><div class="field"><label>كود التحقق</label><input class="input" name="wcode" required inputmode="numeric" maxlength="6" dir="ltr" placeholder="------"></div><button class="btn primary" style="width:100%">تأكيد الكود والتسجيل</button></form>`:`<form id="welcomePhoneForm" class="form-grid">`
   <div class="field"><label>الاسم</label><input class="input" name="wname" required maxlength="120"></div>
   <div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div>
-  <button class="btn primary" style="width:100%">📱 التسجيل برقم الهاتف</button>
- </form>
+  <button class="btn primary" style="width:100%">📱 إرسال كود واتساب والتسجيل برقم الهاتف</button>
+ </form>`}
  <div class="welcome-or">أو</div>
  <form id="welcomeEmailForm" class="form-grid">
   <div class="field"><label>البريد الإلكتروني (Gmail)</label><input class="input" name="wemail" type="email" required placeholder="name@gmail.com" dir="ltr"></div>
@@ -1607,7 +1607,8 @@ function formDataObject(form) {
 }
 
 function bindForms() {
-  const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));localStorage.setItem('waslahCustomerPhone',d.get('wphone'));localStorage.setItem('waslahRegistered','phone');state.welcomeClosed=true;toast('تم التسجيل برقم هاتفك ✅');render();});
+  const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
+  const cf=document.getElementById('welcomeCodeForm'); if(cf) cf.addEventListener('submit',async e=>{e.preventDefault();const code=String(new FormData(cf).get('wcode')||'').replace(/[^0-9]/g,'');try{const result=await sbFetch('/rest/v1/rpc/verify_customer_phone_otp',{method:'POST',body:{p_phone:state.customerAuthPhone,p_code:code}});if(!result||!result.session_token)throw new Error('الكود غير صحيح');saveCustomerSession(result.session_token,result.phone||state.customerAuthPhone);localStorage.setItem('waslahRegistered','phone');state.welcomeClosed=true;state.welcomeStep='';toast('تم التسجيل برقم هاتفك ✅');render();}catch(err){toast(customerRpcError(err,'الكود غير صحيح أو منتهي'));}});
   const ef=document.getElementById('welcomeEmailForm'); if(ef) ef.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(ef);localStorage.setItem('waslahCustomerEmail',d.get('wemail'));localStorage.setItem('waslahRegistered','email');state.welcomeClosed=true;toast('تم التسجيل ببريدك الإلكتروني ✅');render();});
   const aiChatForm = document.getElementById('aiChatForm');
   const aiChatInput = document.getElementById('aiChatInput');
@@ -2780,6 +2781,7 @@ document.addEventListener('click', async (event) => {
     state.requestPreset = { type: target.dataset.type || 'coverage', productId: '', offerId: '', operator: 'STC' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'request-product') {
+    if (!localStorage.getItem('waslahRegistered') || localStorage.getItem('waslahRegistered')==='guest') { state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك أو بريدك الإلكتروني لإرسال الطلب'); render(); return; }
     const product = state.products.find((p) => p.id === id);
     state.requestPreset = { type: 'order', productId: id, offerId: '', operator: product ? product.operator : 'STC' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
