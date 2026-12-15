@@ -1165,3 +1165,10 @@ html[data-theme="dark"] .step{background:#0d2233!important;color:#f4fbf8!importa
 html[data-theme="dark"] .step h3,html[data-theme="dark"] .step p{color:#f4fbf8!important}
 html[data-theme="dark"] .step-num{background:#0a9d6c!important;color:#fff!important}
 html[data-theme="dark"] .placeholder,html[data-theme="dark"] .card-media,html[data-theme="dark"] .detail-media{background:linear-gradient(135deg,#0b3b5c,#0a9d6c)!important;color:#fff!important}
+.account-drawer{width:min(320px,86vw);padding:0;overflow:hidden;gap:0}
+.drawer-head{margin:0;padding:22px 18px;background:linear-gradient(135deg,#0b3b5c,#0a9d6c);color:#fff;border:0}
+.drawer-head .stock{color:#d9fff0!important}
+.drawer-avatar{background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.6)}
+.account-drawer .drawer-item{margin:6px 12px;width:calc(100% - 24px);padding:14px 16px;background:rgba(10,157,108,.06);border:1px solid rgba(10,157,108,.14)}
+.account-drawer .drawer-item:hover{background:rgba(10,157,108,.14);transform:translateX(-2px)}
+html[data-theme="dark"] .account-drawer .drawer-item{background:#123044;border-color:#35566b}
