@@ -1172,3 +1172,4 @@ html[data-theme="dark"] .placeholder,html[data-theme="dark"] .card-media,html[da
 .account-drawer .drawer-item{margin:6px 12px;width:calc(100% - 24px);padding:14px 16px;background:rgba(10,157,108,.06);border:1px solid rgba(10,157,108,.14)}
 .account-drawer .drawer-item:hover{background:rgba(10,157,108,.14);transform:translateX(-2px)}
 html[data-theme="dark"] .account-drawer .drawer-item{background:#123044;border-color:#35566b}
+.bottom-nav::before{display:none!important}
