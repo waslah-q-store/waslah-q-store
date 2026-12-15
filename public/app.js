@@ -696,7 +696,7 @@ function welcomeHtml(){
  <div class="welcome-or">أو</div>
  <form id="welcomeEmailForm" class="form-grid">
   <div class="field"><label>البريد الإلكتروني (Gmail)</label><input class="input" name="wemail" type="email" required placeholder="name@gmail.com" dir="ltr"></div>
-  <button class="btn" style="width:100%">✉️ التسجيل بالبريد الإلكتروني عبر Gmail</button>
+  <a class="btn" style="width:100%;text-align:center" href="${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}&prompt=select_account">✉️ التسجيل بحساب Gmail من هاتفك</a>
  </form>
  <button class="btn" data-action="welcome-skip" style="width:100%;margin-top:10px">تصفح المتجر بدون تسجيل</button>
  </div>`;
