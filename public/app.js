@@ -695,19 +695,15 @@ function accountDrawerHtml(){
 
 function welcomeHtml(){
  if(localStorage.getItem('waslahRegistered')||state.welcomeClosed) return '';
+ const phonePart = state.welcomeStep==='code'
+  ? '<form id="welcomeCodeForm" class="form-grid"><p class="sub">أرسلنا كود التحقق إلى واتساب رقمك، أدخله هنا</p><div class="field"><label>كود التحقق</label><input class="input" name="wcode" required inputmode="numeric" maxlength="6" dir="ltr" placeholder="------"></div><button class="btn primary" style="width:100%">تأكيد الكود والتسجيل</button></form>'
+  : '<form id="welcomePhoneForm" class="form-grid"><div class="field"><label>الاسم</label><input class="input" name="wname" required maxlength="120"></div><div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div><button class="btn primary" style="width:100%">📱 إرسال كود واتساب والتسجيل برقم الهاتف</button></form>';
  return `<div class="drawer-backdrop"></div><div class="welcome-modal" role="dialog" aria-label="التسجيل">
  <h2 style="margin:0">أهلاً بك في متجر وصلة Q 👋</h2>
- <p class="sub">سجّل لتسهيل طلباتك ومتابعتها</p>
- ${state.welcomeStep==='code'?`<form id="welcomeCodeForm" class="form-grid"><p class="sub">أرسلنا كود التحقق إلى واتساب رقمك، أدخله هنا</p><div class="field"><label>كود التحقق</label><input class="input" name="wcode" required inputmode="numeric" maxlength="6" dir="ltr" placeholder="------"></div><button class="btn primary" style="width:100%">تأكيد الكود والتسجيل</button></form>`:`<form id="welcomePhoneForm" class="form-grid">`
-  <div class="field"><label>الاسم</label><input class="input" name="wname" required maxlength="120"></div>
-  <div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div>
-  <button class="btn primary" style="width:100%">📱 إرسال كود واتساب والتسجيل برقم الهاتف</button>
- </form>`}
+ <p class="sub">سجّل برقم هاتفك أو بريدك الإلكتروني لإرسال الطلبات ومتابعتها</p>
+ ${phonePart}
  <div class="welcome-or">أو</div>
- <form id="welcomeEmailForm" class="form-grid">
-  <div class="field"><label>البريد الإلكتروني (Gmail)</label><input class="input" name="wemail" type="email" required placeholder="name@gmail.com" dir="ltr"></div>
-  <a class="btn" style="width:100%;text-align:center" href="${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}&prompt=select_account">✉️ التسجيل بحساب Gmail من هاتفك</a>
- </form>
+ <a class="btn" style="width:100%;text-align:center;display:block" href="${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}&prompt=select_account">✉️ التسجيل بحساب Gmail من هاتفك</a>
  <button class="btn" data-action="welcome-skip" style="width:100%;margin-top:10px">تصفح المتجر بدون تسجيل</button>
  </div>`;
 }
