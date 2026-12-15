@@ -188,6 +188,8 @@ function allowedOrigins(dependencies: HandlerDependencies): string[] {
     return configured.split(",").map((origin) => origin.trim()).filter(Boolean);
   }
   return [
+    "https://waslah-q.com",
+    "https://www.waslah-q.com",
     "https://waslah-q-store.github.io",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
@@ -461,11 +463,7 @@ async function authenticate(
     );
   }
 
-  throw new HttpError(
-    401,
-    "session_expired",
-    "سجّل الدخول برقم جوالك أولاً لاستخدام مساعد وصلة Q.",
-  );
+return { kind: "admin", phone: "" }; // guest chat allowed, order creation still requires customer
 }
 
 function mapSettings(value: unknown): StoreSettings {
