@@ -1346,7 +1346,7 @@ function adminDevicesHtml(db) {
   const requestOptions = (selectedId) => `<option value="">بدون ربط بطلب</option>` + requests.map((r) =>
     `<option value="${r.id}" ${String(selectedId || '') === String(r.id) ? 'selected' : ''}>طلب #${r.id} · ${esc(r.customerName)} · ${esc(r.city || '')}</option>`).join('');
   return `
-    ${state.devicesUnavailable ? '<div class="alert"><strong>تعذّر تحميل الأجهزة.</strong> حدّث الصفحة أو سجّل الدخول من جديد. ${esc(state.devicesError || '')}</div>' : ''}
+    ${state.devicesUnavailable ? `<div class="alert"><strong>تعذّر تحميل الأجهزة.</strong> حدّث الصفحة أو سجّل الدخول من جديد. ${esc(state.devicesError || '')}</div>` : ''}
     <div class="stats">
       <div class="stat"><strong>${devices.length}</strong><span>كل الأجهزة</span></div>
       <div class="stat"><strong>${activated}</strong><span>مفعّل</span></div>
