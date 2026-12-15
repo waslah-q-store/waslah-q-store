@@ -1583,7 +1583,7 @@ function render() {
   else if (state.view === 'account') main = accountHtml();
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
-    <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)}${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
+    <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)} · <button class="link-btn" data-action="nav" data-view="account">سياسة الخصوصية</button>${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
     ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   bindForms();
