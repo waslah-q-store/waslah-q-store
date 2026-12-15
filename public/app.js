@@ -689,6 +689,7 @@ function accountDrawerHtml(){
   <button class="drawer-item" data-action="nav" data-view="home">⌂ الرئيسية</button>
   <button class="drawer-item" data-action="nav" data-view="account">🔒 سياسة الخصوصية</button>
   ${wa?`<a class="drawer-item" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 تواصل واتساب</a>`:''}
+  <button class="drawer-item" data-action="customer-logout" style="color:#e03131">🚪 تسجيل الخروج</button>
  </aside>`;
 }
 
@@ -2695,6 +2696,9 @@ document.addEventListener('click', async (event) => {
     closeAiChat();
   } else if (action === 'ai-chat-quick') {
     await sendAiChatMessage(target.dataset.question || '');
+  } else if (action === 'customer-logout') {
+    ['waslahRegistered','waslahCustomerEmail','waslahCustomerName','waslahCustomerPhone'].forEach(k=>localStorage.removeItem(k));
+    state.accountMenu=false; state.welcomeClosed=false; state.view='home'; toast('تم تسجيل خروجك'); render();
   } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
