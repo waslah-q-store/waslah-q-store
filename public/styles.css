@@ -1182,3 +1182,7 @@ html[data-theme="dark"] .account-drawer .drawer-item{background:#123044;border-c
 .bottom-nav{overflow:visible!important}
 .nav-btn.home{margin-top:-34px!important;transform:none!important;position:relative;z-index:2}
 html[data-theme="dark"] .order-glass{background:#d92d20!important;border-color:#ff6b5e!important;color:#fff!important;box-shadow:0 0 16px rgba(217,45,32,.8)}
+
+.offers-ticker{overflow:hidden;background:linear-gradient(90deg,#0b3b5c,#0a9d6c);color:#fff;border-radius:14px;padding:10px 0;margin:12px 0;direction:ltr}
+.ticker-track{display:flex;gap:48px;white-space:nowrap;width:max-content;animation:tickerMove 40s linear infinite;font-weight:800}
+@keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
