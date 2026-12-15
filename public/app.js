@@ -650,7 +650,6 @@ function floatingHtml() {
   const whatsapp = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
   return `<div class="floating">
     ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}" target="_blank" rel="noopener" aria-label="واتساب">◉</a>` : ''}
-    <button data-action="open-request" data-type="coverage" aria-label="فحص التغطية">◎</button>
   </div>`;
 }
 
