@@ -704,7 +704,7 @@ function accountDrawerHtml(){
 }
 
 function welcomeHtml(){
- if(localStorage.getItem('waslahRegistered')||state.welcomeClosed) return '';
+ if(state.view==='admin'||location.hash==='#waslah-control'||localStorage.getItem('waslahRegistered')||state.welcomeClosed) return '';
  const phonePart = state.welcomeStep==='code'
   ? '<form id="welcomeCodeForm" class="form-grid"><p class="sub">أرسلنا كود التحقق إلى واتساب رقمك، أدخله هنا</p><div class="field"><label>كود التحقق</label><input class="input" name="wcode" required inputmode="numeric" maxlength="6" dir="ltr" placeholder="------"></div><button class="btn primary" style="width:100%">تأكيد الكود والتسجيل</button></form>'
   : '<form id="welcomePhoneForm" class="form-grid"><div class="field"><label>الاسم</label><input class="input" name="wname" required maxlength="120"></div><div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div><button class="btn primary" style="width:100%">📱 إرسال كود واتساب والتسجيل برقم الهاتف</button></form>';
