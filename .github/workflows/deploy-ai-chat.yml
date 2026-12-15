@@ -15,3 +15,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy store-ai-chat --remote=sbjmttpfektszhdmsgoy --no-verify-jwt --yes
+      - name: Deploy whatsapp-orders-webhook Edge Function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy whatsapp-orders-webhook --remote=sbjmttpfektszhdmsgoy --no-verify-jwt --yes
