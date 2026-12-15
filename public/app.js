@@ -842,7 +842,7 @@ function productCard(product) {
       <div class="price-row"><span class="price">${money(product.price)}</span>${product.compareAt ? `<span class="old-price">${money(product.compareAt)}</span>` : ''}</div>
       <div class="stock">${product.trackStock ? (available ? `متوفر · المخزون ${product.stock}` : 'غير متوفر حالياً') : 'متوفر'}</div>
       <div class="card-actions">
-        <button class="btn primary" data-action="request-product" data-id="${product.id}" ${available ? '' : 'disabled'}>اطلب الآن</button>
+        <button class="btn primary order-glass" data-action="request-product" data-id="${product.id}" ${available ? '' : 'disabled'}>اطلب الآن</button>
         
       </div>
     </div>
