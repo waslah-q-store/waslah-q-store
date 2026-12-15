@@ -528,6 +528,13 @@ async function refreshDashboard() {
     requests: (requestRows || []).map(mapRequest),
     devices: (deviceRows || []).map(mapDevice)
   };
+  const newCount = state.dashboard.requests.filter(r=>r.status==='new').length;
+  if (state.lastNewRequestCount !== undefined && newCount > state.lastNewRequestCount) {
+    toast('🔔 طلب جديد وصل إلى لوحة التحكم');
+    try { const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.frequency.value=880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.15,ctx.currentTime); o.start(); o.stop(ctx.currentTime+.35); } catch(e) {}
+    if (state.view==='admin') setTimeout(render,50);
+  }
+  state.lastNewRequestCount = newCount;
   state.settings = state.dashboard.settings;
   applyFontScale(state.settings.fontScale);
   applyFontFamily(state.settings.fontFamily);
@@ -1151,7 +1158,7 @@ function adminHtml() {
     <section class="section" style="margin-top:4px">
       <div class="section-head">
         <div><h2>لوحة التحكم</h2><p class="sub">التغييرات المنشورة والمفعّلة تظهر في المتجر مباشرة بعد الحفظ.${state.adminUser && state.adminUser.email ? ` · ${esc(state.adminUser.email)}` : ''}</p></div>
-        <button class="btn danger" data-action="logout">تسجيل الخروج</button>
+        <div style="display:flex;gap:8px;align-items:center"><button class="btn admin-bell" data-action="admin-tab" data-tab="requests" aria-label="تنبيهات الطلبات">🔔${db.requests.filter(r=>r.status==='new').length?`<span class="bell-count">${db.requests.filter(r=>r.status==='new').length}</span>`:''}</button><button class="btn danger" data-action="logout">تسجيل الخروج</button></div>
       </div>
       <div class="admin-tabs">${tabs.map(([value, label]) => `<button class="chip ${state.adminTab === value ? 'active' : ''}" data-action="admin-tab" data-tab="${value}">${label}</button>`).join('')}</div>
       ${body}

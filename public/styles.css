@@ -1140,3 +1140,7 @@ html[data-theme="dark"] .account-drawer{background:#0d2233;color:#f4fbf8}
 .bottom-nav::before{content:"";position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;background:transparent;box-shadow:0 34px 0 0 rgba(255,255,255,.9);pointer-events:none;z-index:-1}
 html[data-theme="dark"] .bottom-nav::before{box-shadow:0 34px 0 0 rgba(13,33,48,.92)}
 .nav-btn.home{margin-top:-30px}
+
+.admin-bell{position:relative;font-size:20px;padding:8px 14px}
+.bell-count{position:absolute;top:-7px;inset-inline-end:-7px;background:#e03131;color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:12px;display:grid;place-items:center;padding:0 5px;animation:bellPulse 1s infinite}
+@keyframes bellPulse{50%{transform:scale(1.18)}}
