@@ -2689,7 +2689,10 @@ document.addEventListener('click', async (event) => {
     state.customerOtpResendAt = 0;
     render();
   } else if (action === 'customer-logout') {
+    ['waslahRegistered','waslahCustomerEmail','waslahCustomerName','waslahCustomerPhone'].forEach(k=>localStorage.removeItem(k));
+    state.accountMenu=false; state.welcomeClosed=false; state.view='home';
     await submitCustomerLogout();
+    toast('تم تسجيل خروجك'); render();
   } else if (action === 'ai-chat-open') {
     openAiChat();
   } else if (action === 'ai-chat-close') {
