@@ -1135,3 +1135,4 @@ html[data-theme="dark"] .account-drawer{background:#0d2233;color:#f4fbf8}
 .order-glass:hover{box-shadow:0 0 28px rgba(37,211,102,.9),0 10px 28px rgba(10,157,108,.45)}
 .card-actions{display:flex!important;justify-content:center!important;width:100%}
 .order-glass{display:block!important;width:92%!important;min-width:92%!important;margin:0 auto!important;text-align:center}
+.order-glass{background:#0a9d6c!important;backdrop-filter:none;border:2px solid #25d366!important;box-shadow:0 0 16px rgba(37,211,102,.85),inset 0 0 10px rgba(255,255,255,.25)}
