@@ -642,7 +642,7 @@ function bottomNavHtml() {
     ${item('cart', '🛒', 'السلة')}
     ${item('home', '⌂', 'الرئيسية', 'home')}
     ${item('search', '⌕', 'بحث')}
-    ${item('account', '👤', 'حسابي')}
+    <button class="nav-btn" data-action="account-menu"><span class="nav-icon">👤</span><span>حسابي</span></button>
   </nav>`;
 }
 
@@ -658,6 +658,21 @@ function accountHtml() {
   <h3 style="margin-top:22px">سياسة الخصوصية</h3>
   <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>طلباتك الظاهرة هنا محفوظة على جهازك، وبيانات الطلب لدى المتجر محمية ولا يطّلع عليها إلا إدارة المتجر.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
   </section>`;
+}
+
+function accountDrawerHtml(){
+ if(!state.accountMenu) return '';
+ const wa=String(state.settings.whatsapp||'').replace(/[^0-9]/g,'');
+ return `<div class="drawer-backdrop" data-action="account-menu-close"></div>
+ <aside class="account-drawer" role="dialog" aria-label="قائمة حسابي">
+  <div class="drawer-head"><div class="drawer-avatar">👤</div><div><strong>حسابي</strong><div class="stock">${state.customerPhone?esc(customerPhoneDisplay(state.customerPhone)):'متجر وصلة Q'}</div></div><button class="btn" data-action="account-menu-close">✕</button></div>
+  <button class="drawer-item" data-action="nav" data-view="account">👤 حسابي وطلباتي</button>
+  <button class="drawer-item" data-action="nav" data-view="cart">🛒 سلة الطلبات ${cartCount()?`(${cartCount()})`:''}</button>
+  <button class="drawer-item" data-action="nav" data-view="offers">٪ العروض</button>
+  <button class="drawer-item" data-action="nav" data-view="home">⌂ الرئيسية</button>
+  <button class="drawer-item" data-action="nav" data-view="account">🔒 سياسة الخصوصية</button>
+  ${wa?`<a class="drawer-item" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 تواصل واتساب</a>`:''}
+ </aside>`;
 }
 
 function floatingHtml() {
@@ -1541,7 +1556,7 @@ function render() {
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)}${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
-    ${floatingHtml()}${aiChatHtml()}${bottomNavHtml()}`;
+    ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   bindForms();
 }
@@ -2639,7 +2654,10 @@ document.addEventListener('click', async (event) => {
     closeAiChat();
   } else if (action === 'ai-chat-quick') {
     await sendAiChatMessage(target.dataset.question || '');
+  } else if (action === 'account-menu') { state.accountMenu = true; render();
+  } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {
+    state.accountMenu = false;
     state.view = target.dataset.view;
     state.detail = null;
     if (state.view === 'admin' && SUPABASE_CONFIGURED && !state.authFlow) {

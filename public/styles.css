@@ -1119,3 +1119,13 @@ html[data-theme="dark"] .empty{color:#c9d8d2!important}
 .ai-chat-launcher>span:last-child{display:none}
 .ai-chat-launcher-icon{width:auto;height:auto;background:transparent;font-size:22px}
 @media(max-width:680px){.ai-chat-launcher{width:46px;height:46px;min-height:46px;bottom:calc(143px + env(safe-area-inset-bottom))}}
+
+.drawer-backdrop{position:fixed;inset:0;background:rgba(8,25,38,.45);z-index:59;backdrop-filter:blur(3px)}
+.account-drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(300px,84vw);background:var(--surface,#fff);color:var(--text,#102a43);z-index:60;padding:18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;animation:drawerIn .25s ease;border-start-end-radius:22px;border-end-end-radius:22px}
+@keyframes drawerIn{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+.drawer-head{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border,#e5e7eb);margin-bottom:8px}
+.drawer-head .btn{margin-inline-start:auto}
+.drawer-avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--green,#0a9d6c),#0b3b5c);display:grid;place-items:center;font-size:22px}
+.drawer-item{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:13px 14px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.drawer-item:hover{background:rgba(10,157,108,.10)}
+html[data-theme="dark"] .account-drawer{background:#0d2233;color:#f4fbf8}
