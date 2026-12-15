@@ -721,7 +721,7 @@ function welcomeHtml(){
 function floatingHtml() {
   const whatsapp = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
   return `<div class="floating">
-    ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}" target="_blank" rel="noopener" aria-label="واتساب متجر وصلة Q" title="تواصل واتساب">💬</a>` : ''}
+    ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}?text=السلام%20عليكم%20متجر%20وصلة%20Q%20👋%20أرغب%20في%20الاستفسار%20عن%20عروض%20الإنترنت%20المناسبة%20لموقعي،%20وأود%20فحص%20التغطية%20واختيار%20أفضل%20عرض%20لي.%20شكراً%20لكم." target="_blank" rel="noopener" aria-label="واتساب متجر وصلة Q" title="تواصل واتساب">💬</a>` : ''}
   </div>`;
 }
 
