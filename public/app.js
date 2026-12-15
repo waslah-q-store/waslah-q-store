@@ -310,7 +310,16 @@ function processAuthHash() {
     return;
   }
   const type = params.get('type');
-  if (type !== 'invite' && type !== 'recovery') return;
+  if (type !== 'invite' && type !== 'recovery') {
+    const at = params.get('access_token');
+    if (at) {
+      localStorage.setItem('waslahRegistered','gmail');
+      fetch(`${SUPABASE_URL}/auth/v1/user`, {headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${at}`}}).then(r=>r.json()).then(u=>{ if(u&&u.email){localStorage.setItem('waslahCustomerEmail',u.email); if(u.user_metadata&&u.user_metadata.full_name) localStorage.setItem('waslahCustomerName',u.user_metadata.full_name);} toast('تم تسجيلك ببريدك الإلكتروني ✅'); render(); }).catch(()=>{});
+      history.replaceState(null,'',location.pathname+location.search);
+      state.view='home';
+    }
+    return;
+  }
   const accessToken = params.get('access_token');
   const refreshToken = params.get('refresh_token');
   if (!accessToken || !refreshToken) {
@@ -658,7 +667,7 @@ function accountHtml() {
   if (!state.myOrdersLoaded) { state.myOrdersLoaded = true; const phone = localStorage.getItem('waslahCustomerPhone') || state.customerPhone || '';
     if (phone) sbFetch('/rest/v1/rpc/get_my_orders', { method:'POST', body:{p_phone:phone} }).then(rows=>{ state.myServerOrders=(rows||[]).map(r=>({productName:r.product_name||r.offer_title,type:r.type,city:r.city,district:r.district,total:Number(r.total||0),date:new Date(r.created_at).toLocaleDateString('en-GB'),status:r.status})); if(state.view==='account') render(); if((rows||[]).some(r=>r.status==='contacted')) toast('✅ تم استلام طلبك وجاري تنفيذه'); }).catch(()=>{}); }
   const cartItems = state.cart.map(i=>{const pr=state.products.find(x=>x.id===i.productId);return pr?`<div class="request-row"><strong>${esc(pr.name)}</strong><span>${i.quantity} × ${money(pr.price)}</span></div>`:''}).join('');
-  return `<section class="section"><div class="section-head"><div><h2>حسابي</h2><p class="sub">${state.customerPhone ? esc(customerPhoneDisplay(state.customerPhone)) : 'طلباتك وسلتك محفوظة على هذا الجهاز'}</p></div></div>
+  return `<section class="section"><div class="section-head"><div><h2>حسابي</h2><p class="sub">${esc(localStorage.getItem('waslahCustomerEmail')||'') || (state.customerPhone ? esc(customerPhoneDisplay(state.customerPhone)) : 'طلباتك وسلتك محفوظة على هذا الجهاز')}</p></div></div>
   <h3>سلة الطلبات</h3>${cartItems || '<div class="empty">سلتك فارغة حالياً.</div>'}
   ${state.cart.length ? '<button class="btn primary" data-action="nav" data-view="cart" style="width:100%;margin-top:10px">إتمام الطلب من السلة</button>' : ''}
   <h3 style="margin-top:22px">طلباتي</h3>
