@@ -1187,3 +1187,6 @@ html[data-theme="dark"] .order-glass{background:#d92d20!important;border-color:#
 .ticker-track{display:flex;gap:48px;white-space:nowrap;width:max-content;animation:tickerMove 40s linear infinite;font-weight:800}
 @keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .ticker-track{animation-direction:reverse!important}
+
+.coverage-float{position:fixed;inset-inline-end:max(12px,env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;background:linear-gradient(145deg,#1b6ac9,#0b3b5c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 10px 24px rgba(11,59,92,.45);z-index:60}
+@media(max-width:680px){.coverage-float{width:46px;height:46px;bottom:calc(200px + env(safe-area-inset-bottom))}}
