@@ -1136,3 +1136,7 @@ html[data-theme="dark"] .account-drawer{background:#0d2233;color:#f4fbf8}
 .card-actions{display:flex!important;justify-content:center!important;width:100%}
 .order-glass{display:block!important;width:92%!important;min-width:92%!important;margin:0 auto!important;text-align:center}
 .order-glass{background:#0a9d6c!important;backdrop-filter:none;border:2px solid #25d366!important;box-shadow:0 0 16px rgba(37,211,102,.85),inset 0 0 10px rgba(255,255,255,.25)}
+.bottom-nav{border-radius:28px 28px 36px 36px;overflow:visible}
+.bottom-nav::before{content:"";position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;background:transparent;box-shadow:0 34px 0 0 rgba(255,255,255,.9);pointer-events:none;z-index:-1}
+html[data-theme="dark"] .bottom-nav::before{box-shadow:0 34px 0 0 rgba(13,33,48,.92)}
+.nav-btn.home{margin-top:-30px}
