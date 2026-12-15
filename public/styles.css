@@ -1094,3 +1094,8 @@ html[data-theme="dark"] table{background:#0e2638;color:#f4fbf8}
 html[data-theme="dark"] tr{border-color:#35566b}
 
 body{font-variant-numeric:lining-nums tabular-nums}
+html[data-theme="dark"] .detail-body,html[data-theme="dark"] .detail-body *,html[data-theme="dark"] .order-form,html[data-theme="dark"] .order-form *,html[data-theme="dark"] .form-card,html[data-theme="dark"] .form-card *,html[data-theme="dark"] .request-row,html[data-theme="dark"] .request-row *{color:#f4fbf8!important}
+html[data-theme="dark"] .detail-body,html[data-theme="dark"] .order-form,html[data-theme="dark"] .request-row{background:#0e2638!important;border-color:#35566b!important}
+html[data-theme="dark"] .detail-body .price,html[data-theme="dark"] .detail-body [class*="price"]{color:#3ddc97!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#07131c!important;color:#ffffff!important;border:1px solid #4a6b7f!important}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .btn.primary *{color:#ffffff!important}
