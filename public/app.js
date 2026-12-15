@@ -2691,8 +2691,7 @@ document.addEventListener('click', async (event) => {
   } else if (action === 'customer-logout') {
     ['waslahRegistered','waslahCustomerEmail','waslahCustomerName','waslahCustomerPhone'].forEach(k=>localStorage.removeItem(k));
     state.accountMenu=false; state.welcomeClosed=false; state.view='home';
-    await submitCustomerLogout();
-    toast('تم تسجيل خروجك'); render();
+    await submitCustomerLogout(); state.welcomeClosed=false; state.view='home'; toast('تم تسجيل خروجك'); render(); window.scrollTo({top:0});
   } else if (action === 'ai-chat-open') {
     openAiChat();
   } else if (action === 'ai-chat-close') {
