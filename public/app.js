@@ -1481,6 +1481,7 @@ function adminRequestsHtml(db) {
         ${Object.entries(REQUEST_STATUSES).map(([value, label]) => `<option value="${value}" ${r.status === value ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
       <a class="btn small" href="tel:${esc(r.phone)}">اتصال</a>
+      <a class="btn small primary" target="_blank" rel="noopener" href="https://wa.me/${esc(String(r.phone).replace(/[^0-9]/g,'').replace(/^0/,'966'))}?text=${encodeURIComponent('السلام عليكم '+r.customerName+'، تم استلام طلبك في متجر وصلة Q وجاري تنفيذه. سنتواصل معك قريباً لتأكيد التغطية والتفاصيل. شكراً لك.')}">💬 إرسال واتساب للعميل</a>
       <button class="btn small danger" data-action="delete-request" data-id="${r.id}">حذف</button>
     </div>
   </article>`).join('');
