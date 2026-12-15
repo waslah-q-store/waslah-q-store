@@ -549,7 +549,7 @@ function headerHtml() {
           </span>
         </button>
         <div class="header-actions">
-          ${themeToggleHtml()}<button class="icon-btn" data-action="nav" data-view="search" aria-label="بحث">⌕</button>
+          ${themeToggleHtml()}
           ${state.customerAuthenticated ? `<span class="customer-chip" title="حساب العميل"><span aria-hidden="true">●</span><span class="customer-phone">${esc(customerPhoneDisplay(state.customerPhone))}</span></span><button class="btn header-btn" data-action="customer-logout">خروج العميل</button>` : ''}
           
         </div>
