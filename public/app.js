@@ -13,7 +13,7 @@ const OPERATORS = [
   { value: 'Salam', label: 'سلام' }
 ];
 const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام' };
-const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم التواصل', completed: 'مكتمل', cancelled: 'ملغي' };
+const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم استلام طلبك وجاري تنفيذه', completed: 'مكتمل', cancelled: 'ملغي' };
 const DEFAULT_FONT_FAMILY = 'system';
 const SYSTEM_FONT_STACK = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif';
 const FONT_FAMILIES = [
@@ -656,7 +656,7 @@ function bottomNavHtml() {
 function accountHtml() {
   let orders = state.myServerOrders || [];
   if (!state.myOrdersLoaded) { state.myOrdersLoaded = true; const phone = localStorage.getItem('waslahCustomerPhone') || state.customerPhone || '';
-    if (phone) sbFetch('/rest/v1/rpc/get_my_orders', { method:'POST', body:{p_phone:phone} }).then(rows=>{ state.myServerOrders=(rows||[]).map(r=>({productName:r.product_name||r.offer_title,type:r.type,city:r.city,district:r.district,total:Number(r.total||0),date:new Date(r.created_at).toLocaleDateString('en-GB'),status:r.status})); if(state.view==='account') render(); }).catch(()=>{}); }
+    if (phone) sbFetch('/rest/v1/rpc/get_my_orders', { method:'POST', body:{p_phone:phone} }).then(rows=>{ state.myServerOrders=(rows||[]).map(r=>({productName:r.product_name||r.offer_title,type:r.type,city:r.city,district:r.district,total:Number(r.total||0),date:new Date(r.created_at).toLocaleDateString('en-GB'),status:r.status})); if(state.view==='account') render(); if((rows||[]).some(r=>r.status==='contacted')) toast('✅ تم استلام طلبك وجاري تنفيذه'); }).catch(()=>{}); }
   const cartItems = state.cart.map(i=>{const pr=state.products.find(x=>x.id===i.productId);return pr?`<div class="request-row"><strong>${esc(pr.name)}</strong><span>${i.quantity} × ${money(pr.price)}</span></div>`:''}).join('');
   return `<section class="section"><div class="section-head"><div><h2>حسابي</h2><p class="sub">${state.customerPhone ? esc(customerPhoneDisplay(state.customerPhone)) : 'طلباتك وسلتك محفوظة على هذا الجهاز'}</p></div></div>
   <h3>سلة الطلبات</h3>${cartItems || '<div class="empty">سلتك فارغة حالياً.</div>'}
@@ -1482,7 +1482,7 @@ function adminRequestsHtml(db) {
         ${Object.entries(REQUEST_STATUSES).map(([value, label]) => `<option value="${value}" ${r.status === value ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
       <a class="btn small" href="tel:${esc(r.phone)}">اتصال</a>
-      <a class="btn small primary" target="_blank" rel="noopener" href="https://wa.me/${esc(String(r.phone).replace(/[^0-9]/g,'').replace(/^0/,'966'))}?text=${encodeURIComponent('السلام عليكم '+r.customerName+'، تم استلام طلبك في متجر وصلة Q وجاري تنفيذه. سنتواصل معك قريباً لتأكيد التغطية والتفاصيل. شكراً لك.')}">💬 إرسال واتساب للعميل</a>
+      <a class="btn small primary" data-action="contact-request" data-id="${r.id}" target="_blank" rel="noopener" href="https://wa.me/${esc(String(r.phone).replace(/[^0-9]/g,'').replace(/^0/,'966'))}?text=${encodeURIComponent('السلام عليكم '+r.customerName+'، تم استلام طلبك في متجر وصلة Q وجاري تنفيذه. سنتواصل معك قريباً لتأكيد التغطية والتفاصيل. شكراً لك.')}">💬 إرسال واتساب للعميل</a>
       <button class="btn small danger" data-action="delete-request" data-id="${r.id}">حذف</button>
     </div>
   </article>`).join('');
@@ -2613,7 +2613,9 @@ async function adminAction(action, id) {
       if (!confirm('حذف هذا الجهاز نهائياً؟')) return;
       await sbFetch(rest('devices', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
       toast('تم حذف الجهاز.');
-    } else if (action === 'delete-request') {
+    } else if (action === 'contact-request') {
+    try { await sbFetch(rest('requests', `id=eq.${target.dataset.id}`), { method:'PATCH', auth:true, body:{status:'contacted'}, prefer:'return=minimal' }); await refreshDashboard(); render(); } catch(e) {}
+  } else if (action === 'delete-request') {
       if (!confirm('حذف هذا الطلب نهائياً؟')) return;
       await sbFetch(rest('requests', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
       toast('تم حذف الطلب.');
