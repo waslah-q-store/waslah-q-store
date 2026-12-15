@@ -1027,7 +1027,7 @@ function requestHtml() {
     <div class="back-row"><button class="btn" data-action="back">← رجوع</button></div>
     <form id="requestForm" class="form-card">
       <h2 style="margin-top:0">${preset.type === 'order' ? 'إتمام الطلب' : 'طلب فحص التغطية'}</h2>
-      <p class="sub" style="color:var(--muted)">سيصل طلبك إلى لوحة تحكم المتجر، وسنتواصل معك لتأكيد التغطية والتفاصيل.</p>
+      <p class="sub" style="color:var(--muted)"><strong>سجّل برقم هاتفك أولاً</strong> لإتمام الطلب، وسيصل طلبك إلى لوحة تحكم المتجر وسنتواصل معك لتأكيد التغطية.</p>
       <div class="form-grid">
         <div class="field"><label>نوع الطلب</label><select class="input" name="type">
           <option value="coverage" ${preset.type === 'coverage' ? 'selected' : ''}>فحص تغطية</option>
@@ -1036,7 +1036,7 @@ function requestHtml() {
         <div class="field"><label>الشركة</label><select class="input" name="operator">
           ${['STC', 'Mobily', 'Zain', 'Salam'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
         </select></div>
-        <div class="field"><label>الاسم *</label><input class="input" name="customerName" required maxlength="120" autocomplete="name"></div>
+        <div class="field"><label>الاسم *</label><input class="input" name="customerName" required value="${esc(localStorage.getItem('waslahCustomerName')||'')}" maxlength="120" autocomplete="name"></div>
         <div class="field"><label>رقم الجوال *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(customerPhoneDisplay(state.customerPhone))}" dir="ltr"></div>
         <div class="field"><label>المدينة *</label><input class="input" name="city" required maxlength="100"></div>
         <div class="field"><label>الحي</label><input class="input" name="district" maxlength="120"></div>
@@ -2143,7 +2143,7 @@ async function submitRequest(event) {
     // Public insert only: RLS allows creating a request, never reading them.
     await sbFetch(rest('requests'), { method: 'POST', body: payload, prefer: 'return=minimal' });
     if (payload.type === 'order') { state.cart = []; saveCart(); }
-    try{const my=JSON.parse(localStorage.getItem('waslahMyOrders')||'[]');my.unshift({type:payload.type,productName:payload.product_name||payload.offer_title,city:payload.city,district:payload.district,total:payload.total,date:new Date().toLocaleDateString('en-GB')});localStorage.setItem('waslahMyOrders',JSON.stringify(my.slice(0,20)));}catch(e){}
+    try{localStorage.setItem('waslahCustomerName',payload.customer_name);localStorage.setItem('waslahCustomerPhone',payload.phone);const my=JSON.parse(localStorage.getItem('waslahMyOrders')||'[]');my.unshift({type:payload.type,productName:payload.product_name||payload.offer_title,city:payload.city,district:payload.district,total:payload.total,date:new Date().toLocaleDateString('en-GB')});localStorage.setItem('waslahMyOrders',JSON.stringify(my.slice(0,20)));}catch(e){}
     toast('تم إرسال طلبك بنجاح، وسنتواصل معك لتأكيد التغطية.');
     state.view = 'home';
     render();
