@@ -1110,3 +1110,5 @@ html[data-theme="dark"] .btn:not(.primary){background:#102b3d!important;color:#f
 .section,.product-card,.offer-card,.detail-body,.form-card{animation:waslahFadeUp .45s ease both}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+.empty{color:#40566b!important}
+html[data-theme="dark"] .empty{color:#c9d8d2!important}
