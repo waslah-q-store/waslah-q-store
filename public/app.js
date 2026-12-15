@@ -655,7 +655,7 @@ function floatingHtml() {
 }
 
 function aiChatEligible() {
-  return state.view !== 'admin' && (state.customerAuthenticated || state.adminAuthenticated);
+  return state.view !== 'admin';
 }
 
 function aiChatHtml() {
@@ -1501,7 +1501,7 @@ function adminSettingsHtml(settings) {
 function render() {
   applyFontScale(state.settings && state.settings.fontScale);
   applyFontFamily(state.settings && state.settings.fontFamily);
-  const customerGateRequired = state.view !== 'admin'
+  const customerGateRequired = false && state.view !== 'admin'
     && !state.authFlow
     && !state.customerAuthenticated
     && (!state.adminAuthenticated || state.forceCustomerGate);
