@@ -1089,12 +1089,12 @@ function adminHtml() {
   if (!state.adminAuthenticated) return adminLoginHtml();
   const db = state.dashboard || { products: [], offers: [], banners: [], requests: [], settings: state.settings };
   const tabs = [
-    ['overview', 'نظرة عامة'], ['products', 'المنتجات'], ['offers', 'العروض'], ['banners', 'صور العروض'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
+    ['overview', 'نظرة عامة'], ['products', 'العروض والمنتجات'], ['offers', 'تعديل عروض الموقع'], ['banners', 'صور العروض'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
   ];
   let body = '';
   if (state.adminTab === 'overview') body = adminOverviewHtml(db);
   if (state.adminTab === 'products') body = adminProductsHtml(db);
-  if (state.adminTab === 'offers') body = adminOffersHtml(db);
+  if (state.adminTab === 'offers') body = `<div class="alert"><strong>كل عروض الموقع الحالية قابلة للتعديل هنا:</strong> الاسم والشركة والسعر والوصف والمميزات والتفاصيل والصورة والحالة والترتيب. اضغط «تعديل» بجانب أي عرض ثم «حفظ التعديل» وسيظهر التغيير للعملاء.</div>` + adminProductsHtml(db) + adminOffersHtml(db);
   if (state.adminTab === 'banners') body = adminBannersHtml(db);
   if (state.adminTab === 'requests') body = adminRequestsHtml(db);
   if (state.adminTab === 'settings') body = adminSettingsHtml(db.settings);
