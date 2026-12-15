@@ -1175,3 +1175,5 @@ html[data-theme="dark"] .account-drawer .drawer-item{background:#123044;border-c
 .bottom-nav::before{display:none!important}
 .nav-btn.home{border:0!important;box-shadow:0 10px 24px rgba(8,127,91,.35)!important;margin-top:-18px!important}
 .bottom-nav{overflow:hidden}
+.nav-btn.home{width:58px!important;height:58px!important;border-radius:50%!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px!important;line-height:1.1}
+.nav-btn.home .nav-icon{font-size:20px;line-height:1}
