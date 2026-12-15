@@ -57,3 +57,6 @@ create policy "devices admin delete"
   using (public.is_admin());
 
 notify pgrst, 'reload schema';
+grant select, insert, update, delete on public.devices to authenticated;
+grant usage, select on sequence public.devices_id_seq to authenticated;
+notify pgrst, 'reload schema';
