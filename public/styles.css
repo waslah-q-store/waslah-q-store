@@ -1148,3 +1148,16 @@ html[data-theme="dark"] .bottom-nav::before{box-shadow:0 34px 0 0 rgba(13,33,48,
 .welcome-modal{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,92vw);max-height:92vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#102a43);border-radius:24px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
 .welcome-or{text-align:center;margin:14px 0;color:var(--muted,#667);font-weight:800}
 html[data-theme="dark"] .welcome-modal{background:#0d2233;color:#f4fbf8}
+html[data-theme="dark"] body,html[data-theme="dark"] .container,html[data-theme="dark"] main{background:#07131c!important;color:#f4fbf8!important}
+html[data-theme="dark"] .card,html[data-theme="dark"] .form-card,html[data-theme="dark"] .request-row,html[data-theme="dark"] .detail-box,html[data-theme="dark"] .empty,html[data-theme="dark"] .stat,html[data-theme="dark"] .welcome-modal,html[data-theme="dark"] .account-drawer,html[data-theme="dark"] .cart-row,html[data-theme="dark"] .total-box,html[data-theme="dark"] .alert{background:#0d2233!important;color:#f4fbf8!important;border-color:#35566b!important}
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] strong,html[data-theme="dark"] label,html[data-theme="dark"] p,html[data-theme="dark"] span,html[data-theme="dark"] div{color:inherit}
+html[data-theme="dark"] .sub,html[data-theme="dark"] .stock,html[data-theme="dark"] .muted{color:#c7d8e2!important}
+html[data-theme="dark"] .input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#07131c!important;color:#fff!important;border-color:#35566b!important}
+html[data-theme="dark"] .input::placeholder{color:#9fb6c4!important}
+html[data-theme="dark"] .btn:not(.primary):not(.order-glass){background:#123044!important;color:#f4fbf8!important;border-color:#35566b!important}
+html[data-theme="dark"] .chip{background:#123044!important;color:#f4fbf8!important}
+html[data-theme="dark"] .chip.active{background:#0a9d6c!important;color:#fff!important}
+html[data-theme="dark"] .pill{background:#123044!important;color:#bff5df!important}
+html[data-theme="dark"] .price{color:#3ddc97!important}
+html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] td{background:#0d2233!important;color:#f4fbf8!important;border-color:#35566b!important}
+html[data-theme="dark"] .footer{color:#c7d8e2!important}
