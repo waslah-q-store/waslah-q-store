@@ -11,9 +11,10 @@ const OPERATORS = [
   { value: 'Mobily', label: 'موبايلي' },
   { value: 'Zain', label: 'زين' },
   { value: 'Salam', label: 'سلام' },
-  { value: 'Netflix', label: 'نتفلكس' }
+  { value: 'Netflix', label: 'نتفلكس' },
+  { value: 'Shahid', label: 'شاهد' }
 ];
-const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام', Netflix: 'نتفلكس' };
+const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام', Netflix: 'نتفلكس', Shahid: 'شاهد' };
 const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم استلام طلبك وجاري تنفيذه', completed: 'مكتمل', cancelled: 'ملغي' };
 const DEFAULT_FONT_FAMILY = 'system';
 const SYSTEM_FONT_STACK = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif';
@@ -1079,7 +1080,7 @@ function requestHtml() {
           <option value="order" ${preset.type === 'order' ? 'selected' : ''}>طلب شراء</option>
         </select></div>
         <div class="field"><label>الشركة</label><select class="input" name="operator">
-          ${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
+          ${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
         </select></div>
         <div class="field"><label>الاسم *</label><input class="input" name="customerName" required value="${esc(localStorage.getItem('waslahCustomerName')||'')}" maxlength="120" autocomplete="name"></div>
         <div class="field"><label>رقم الجوال *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(customerPhoneDisplay(state.customerPhone))}" dir="ltr"></div>
@@ -1289,7 +1290,7 @@ function adminProductsHtml(db) {
       <input type="hidden" name="id" value="${p.id || ''}">
       <div class="form-grid">
         <div class="field"><label>اسم المنتج *</label><input class="input" name="name" required value="${esc(p.name)}"></div>
-        <div class="field"><label>الشركة</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix'].map((op) => `<option value="${op}" ${p.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
+        <div class="field"><label>الشركة</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid'].map((op) => `<option value="${op}" ${p.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
         <div class="field"><label>التصنيف</label><input class="input" name="category" value="${esc(p.category || 'router')}"></div>
         <div class="field"><label>الحالة</label><select class="input" name="status"><option value="published" ${p.status === 'published' ? 'selected' : ''}>منشور</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>مسودة</option></select></div>
         <div class="field"><label>السعر (ر.س) *</label><input class="input" type="number" min="0" step="0.01" name="price" required value="${esc(p.price)}"></div>
@@ -1329,7 +1330,7 @@ function adminOffersHtml(db) {
       <input type="hidden" name="id" value="${o.id || ''}">
       <div class="form-grid">
         <div class="field"><label>عنوان العرض *</label><input class="input" name="title" required value="${esc(o.title)}"></div>
-        <div class="field"><label>الشركة</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix'].map((op) => `<option value="${op}" ${o.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
+        <div class="field"><label>الشركة</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid'].map((op) => `<option value="${op}" ${o.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
         <div class="field"><label>الحالة</label><select class="input" name="status"><option value="active" ${o.status === 'active' ? 'selected' : ''}>مفعّل</option><option value="draft" ${o.status === 'draft' ? 'selected' : ''}>مسودة</option></select></div>
         <div class="field"><label>المنتج المرتبط</label><select class="input" name="productId"><option value="">بدون منتج</option>${db.products.map((p) => `<option value="${p.id}" ${String(o.productId) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
         <div class="field"><label>سعر العرض</label><input class="input" type="number" min="0" step="0.01" name="price" value="${esc(o.price ?? '')}"></div>
