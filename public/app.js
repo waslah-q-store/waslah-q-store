@@ -2324,7 +2324,7 @@ function cleanClientNumber(value, nullable = false) {
 }
 
 async function submitProduct(event) {
-  event.preventDefault();
+  event.preventDefault(); toast('جارٍ حفظ المنتج...');
   const data = formDataObject(event.currentTarget);
   const payload = productToDb({
     name: data.name, operator: data.operator, category: data.category, status: data.status,
@@ -2596,7 +2596,7 @@ async function adminAction(action, id) {
       await sbFetch(rest('products'), { method: 'POST', auth: true, body: copy, prefer: 'return=minimal' });
       toast('تم نسخ المنتج كمسودة.');
     } else if (action === 'delete-product') {
-      if (!confirm('حذف هذا المنتج نهائياً؟')) return;
+      
       await sbFetch(rest('products', `id=eq.${encodeURIComponent(id)}`), { method: 'DELETE', auth: true, prefer: 'return=minimal' });
       toast('تم حذف المنتج.');
     } else if (action === 'edit-offer') {
