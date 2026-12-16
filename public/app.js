@@ -72,6 +72,7 @@ const PRODUCT_IMAGE_SPEC = {
 };
 let bannerPendingFile = null;
 let productPendingFile = null;
+let productPendingUploadedUrl = '';
 
 function normalizeAdminPassword(value) {
   const password = String(value || '');
@@ -1715,6 +1716,7 @@ function bindForms() {
           const publicUrl = await uploadImageToStorage(result.dataUrl);
           if (sequence !== uploadSequence) return;
           if (hidden) hidden.value = publicUrl;
+          if (config.setUploadedUrl) config.setUploadedUrl(publicUrl);
           if (urlInput) urlInput.value = '';
           toast(`تم رفع ${config.spec.label} بالمقاس الموحد، احفظ النموذج لتثبيتها.`);
         } else {
@@ -1729,6 +1731,7 @@ function bindForms() {
       const file = input.files && input.files[0];
       if (!file) return;
       config.setPendingFile(file);
+      if (config.setUploadedUrl) config.setUploadedUrl('');
       await processAndUpload();
     });
     [cropX, cropY].forEach((select) => {
@@ -1736,6 +1739,7 @@ function bindForms() {
     });
     if (urlInput) urlInput.addEventListener('input', () => {
       config.setPendingFile(null);
+      if (config.setUploadedUrl) config.setUploadedUrl('');
       uploadSequence += 1;
       if (hidden) hidden.value = '';
       const value = urlInput.value.trim();
@@ -1763,7 +1767,8 @@ function bindForms() {
     urlId: 'productImageUrl', cropXId: 'productCropX', cropYId: 'productCropY',
     spec: PRODUCT_IMAGE_SPEC,
     getPendingFile: () => productPendingFile,
-    setPendingFile: (file) => { productPendingFile = file; }
+    setPendingFile: (file) => { productPendingFile = file; },
+    setUploadedUrl: (url) => { productPendingUploadedUrl = url; }
   });
 
   document.querySelectorAll('[data-request-status]').forEach((select) => {
@@ -2325,23 +2330,43 @@ function cleanClientNumber(value, nullable = false) {
 
 async function submitProduct(event) {
   event.preventDefault(); toast('جارٍ حفظ المنتج...');
-  const data = formDataObject(event.currentTarget);
-  const payload = productToDb({
-    name: data.name, operator: data.operator, category: data.category, status: data.status,
-    price: cleanClientNumber(data.price), compareAt: cleanClientNumber(data.compareAt, true),
-    stock: cleanClientNumber(data.stock), sortOrder: cleanClientNumber(data.sortOrder),
-    trackStock: Boolean(data.trackStock), featured: Boolean(data.featured),
-    description: data.description, features: data.features, details: data.details,
-    imageUrl: data.imageUrlData || data.imageUrl || ''
-  });
+  const form = event.currentTarget;
+  const data = formDataObject(form);
   try {
+    let imageUrl = data.imageUrlData || data.imageUrl || '';
+    const fileInput = form.querySelector('[data-product-image-input]');
+    const selectedFile = productPendingFile || (fileInput && fileInput.files && fileInput.files[0]) || null;
+    if (selectedFile && productPendingUploadedUrl) {
+      imageUrl = productPendingUploadedUrl;
+    } else if (selectedFile) {
+      // The upload-on-select may still be running or may have failed while the
+      // preview already shows. Finish it here and wait, so saving can never
+      // store an empty image_url for a picture the admin actually chose.
+      toast('جارٍ رفع صورة المنتج قبل الحفظ...');
+      const cropX = document.getElementById('productCropX');
+      const cropY = document.getElementById('productCropY');
+      const result = await processSizedImage(selectedFile, PRODUCT_IMAGE_SPEC, Number(cropX?.value ?? 50), Number(cropY?.value ?? 50));
+      imageUrl = (SUPABASE_CONFIGURED && state.adminAuthenticated)
+        ? await uploadImageToStorage(result.dataUrl)
+        : result.dataUrl;
+      productPendingUploadedUrl = imageUrl;
+    }
+    const payload = productToDb({
+      name: data.name, operator: data.operator, category: data.category, status: data.status,
+      price: cleanClientNumber(data.price), compareAt: cleanClientNumber(data.compareAt, true),
+      stock: cleanClientNumber(data.stock), sortOrder: cleanClientNumber(data.sortOrder),
+      trackStock: Boolean(data.trackStock), featured: Boolean(data.featured),
+      description: data.description, features: data.features, details: data.details,
+      imageUrl
+    });
     if (data.id) await sbFetch(rest('products', `id=eq.${encodeURIComponent(data.id)}`), { method: 'PATCH', auth: true, body: payload, prefer: 'return=minimal' });
     else await sbFetch(rest('products'), { method: 'POST', auth: true, body: payload, prefer: 'return=minimal' });
     await refreshDashboard(); await refreshStore();
     state.editingProduct = null;
+    productPendingFile = null; productPendingUploadedUrl = '';
     toast('تم حفظ المنتج.');
     render();
-  } catch (error) { toast(error.message); }
+  } catch (error) { toast('لم يُحفظ المنتج: ' + (error.message || 'تعذر الحفظ، حاول مرة أخرى.')); }
 }
 
 async function submitOffer(event) {
@@ -2588,8 +2613,9 @@ async function adminAction(action, id) {
   try {
     if (action === 'edit-product') {
       state.editingProduct = db.products.find((p) => p.id === id);
+      productPendingFile = null; productPendingUploadedUrl = '';
       state.adminTab = 'products';
-    } else if (action === 'cancel-product-edit') state.editingProduct = null;
+    } else if (action === 'cancel-product-edit') { state.editingProduct = null; productPendingFile = null; productPendingUploadedUrl = ''; }
     else if (action === 'duplicate-product') {
       const row = db.products.find((p) => p.id === id);
       const copy = productToDb({ ...row, name: `${row.name} - نسخة`, status: 'draft' });
