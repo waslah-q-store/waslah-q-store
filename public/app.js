@@ -221,6 +221,8 @@ function cartTotal() {
 // ===== Supabase data layer (REST + Auth + Storage, anon key only) =====
 const SESSION_KEY = 'waslahQSupabaseSessionV1';
 
+function extendAdmin(){try{if(state.session){state.session.admin_until=Date.now()+30*60*1000;localStorage.setItem(SESSION_KEY,JSON.stringify(state.session))}}catch(e){}}
+document.addEventListener('click',extendAdmin,true);
 function saveSession(session) {
   state.session = session;
   state.adminUser = session && session.user ? session.user : null;
