@@ -2862,6 +2862,6 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#waslah-control'){
 setTimeout(openDetailFromHash,1200);
 setInterval(async () => {
   if (state.view === 'admin' && state.adminAuthenticated) {
-    try { await refreshDashboard(); render(); } catch(e) {}
+    try { const f=document.getElementById('productForm'); const dirty=f && [...f.querySelectorAll('input,textarea,select')].some(el=>el.value && el.type!=='hidden'); await refreshDashboard(); if(!dirty) render(); } catch(e) {}
   }
 }, 20000);
