@@ -1210,3 +1210,6 @@ html[data-color-theme="pink"] .offers-ticker{background:linear-gradient(90deg,#8
 html[data-theme="dark"] .admin-shell{background:#0d2233}
 html[data-theme="dark"] .form-card{background:#123044;border-color:#35566b}
 html[data-theme="dark"] .form-card h3,html[data-theme="dark"] .field label{color:#fff}
+.order-glass{box-shadow:none!important;animation:none!important}
+.order-glass:hover{box-shadow:none!important}
+html[data-theme="dark"] .order-glass{box-shadow:none!important}
