@@ -1237,3 +1237,4 @@ html[data-theme="dark"] .top-strip{background:linear-gradient(90deg,#0e7c66,#1d4
 html[data-theme="dark"] .chip.active,html[data-theme="dark"] .step-num{background:#0e7c66!important;color:#fff!important}
 .icon-btn,.nav-btn .nav-icon,.float-btn{background:rgba(255,255,255,.28)!important;backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 8px 24px rgba(11,59,92,.14),inset 0 1px 0 rgba(255,255,255,.7)}
 html[data-theme="dark"] .icon-btn,html[data-theme="dark"] .nav-btn .nav-icon,html[data-theme="dark"] .float-btn{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.25)!important}
+.icon-btn,.nav-btn .nav-icon,.float-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
