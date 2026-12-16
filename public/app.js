@@ -224,13 +224,13 @@ const SESSION_KEY = 'waslahQSupabaseSessionV1';
 function saveSession(session) {
   state.session = session;
   state.adminUser = session && session.user ? session.user : null;
-  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  if (session) { session.admin_until = Date.now()+30*60*1000; localStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
   else localStorage.removeItem(SESSION_KEY);
 }
 function loadSession() {
   try {
     const parsed = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-    if (parsed && parsed.access_token) { state.session = parsed; state.adminUser = parsed.user || null; }
+    if (parsed && parsed.access_token) { if(parsed.admin_until && Date.now()>parsed.admin_until){localStorage.removeItem(SESSION_KEY)} else { state.session = parsed; state.adminUser = parsed.user || null; } }
   } catch {}
 }
 const CUSTOMER_SESSION_KEY = 'waslahQCustomerSessionV1';
