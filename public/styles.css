@@ -1216,3 +1216,8 @@ html[data-theme="dark"] .order-glass{box-shadow:none!important}
 .order-glass{border:none!important}
 html[data-theme="dark"] .order-glass{border:none!important}
 .btn.order-glass{border:0!important;border-color:transparent!important;outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+html[data-theme="dark"]{--bg:#0b1c2a;--surface:#122c40;--text:#eef7f3;--muted:#b8cdd8}
+html[data-theme="dark"] body{background:#0b1c2a;color:#eef7f3}
+html[data-theme="dark"] .card,html[data-theme="dark"] .form-card,html[data-theme="dark"] .faq-item,html[data-theme="dark"] .step{background:#122c40!important;color:#eef7f3!important;border-color:#274b63!important}
+html[data-theme="dark"] .order-glass{background:#c62828!important;color:#fff!important}
+html[data-theme="dark"] .ticker{background:#0f2a3d!important;color:#d9f2e6!important}
