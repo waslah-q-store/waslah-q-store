@@ -654,7 +654,7 @@ function bottomNavHtml() {
   return `<nav class="bottom-nav" aria-label="التنقل الرئيسي">
     ${item('offers', '٪', 'العروض')}
     ${item('cart', '🛒', 'السلة')}
-    ${item('home', '⌂', 'الرئيسية', 'home')}
+    ${item('home', '🏠', 'الرئيسية', 'home')}
     ${item('search', '⌕', 'بحث')}
     <button class="nav-btn" data-action="account-menu"><span class="nav-icon">👤</span><span>حسابي</span></button>
   </nav>`;
