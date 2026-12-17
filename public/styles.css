@@ -1416,7 +1416,7 @@ html[data-theme="dark"] .splash{background:#050507}
 .splash-ring circle{fill:none;stroke-width:7;stroke-linecap:round}
 .splash-track{stroke:rgba(8,127,91,.15)}
 .splash-progress{stroke:#0aa06e;stroke-dasharray:565.5;stroke-dashoffset:565.5;animation:splashRing 4s linear forwards}
-.splash-ring img{width:128px;height:128px;border-radius:30px;object-fit:cover}
+.splash-ring img{width:128px;height:128px;border-radius:50%;object-fit:cover;border:3px solid rgba(10,160,110,.55);box-shadow:0 10px 28px rgba(8,127,91,.28);background:#fff}
 .splash-name{font-size:26px;font-weight:800;color:#087f5b}
 html[data-theme="dark"] .splash-name{color:#fff}
 @keyframes splashRing{to{stroke-dashoffset:0}}
