@@ -3018,6 +3018,8 @@ document.addEventListener('keydown', (event) => {
 });
 
 (async function init() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo({ top: 0 });
   processAuthHash();
   render();
   await loadStore();

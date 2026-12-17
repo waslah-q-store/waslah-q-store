@@ -1401,3 +1401,9 @@ html[data-theme="dark"] .add-btn{background:transparent}
 .bottom-nav .home-circle .nav-icon svg{width:26px;height:26px}
 .bottom-nav .home-line{width:20px;height:3px;margin-top:0}
 .floating{bottom:calc(70px + env(safe-area-inset-bottom))!important}
+
+/* iPhone standalone (home-screen app): keep header below status bar/notch */
+.header{padding-top:env(safe-area-inset-top,0px)!important}
+@media(display-mode:standalone){
+  .header{padding-top:max(env(safe-area-inset-top,0px),20px)!important}
+}
