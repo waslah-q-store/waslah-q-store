@@ -3089,7 +3089,7 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm')
       video.src = url;
       video.addEventListener('ended', close);
       video.addEventListener('error', close);
-      setTimeout(close, 40000);
+      setTimeout(close, 22000);
       let left = 3;
       const tick = setInterval(() => {
         left -= 1;
