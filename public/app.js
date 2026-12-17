@@ -84,7 +84,7 @@ function normalizeAdminPassword(value) {
 const state = {
   mode: 'loading',
   settings: seedDb().settings,
-  products: [],
+  products: [], reviews: [],
   offers: [],
   banners: [],
   bannerIndex: 0,
@@ -500,6 +500,7 @@ async function refreshStore() {
   applyFontFamily(state.settings.fontFamily);
   state.products = (productRows || []).map(mapProduct);
   state.offers = (offerRows || []).map(mapOffer).filter(isOfferActive);
+  try{state.reviews=await sbFetch(rest('reviews','select=*&order=created_at.desc&limit=200'))||[]}catch{state.reviews=[]}
   try {
     const bannerRows = await sbFetch(rest('banner_images', 'select=*&is_active=eq.true&order=sort_order.asc,id.asc&limit=10'));
     state.banners = sortedBanners((bannerRows || []).map(mapBanner).filter((b) => b.imageUrl));
@@ -994,6 +995,12 @@ function searchHtml() {
     </section>`;
 }
 
+function reviewsHtml(productId){
+ const list=(state.reviews||[]).filter(r=>String(r.product_id)===String(productId));
+ return `<section class="section"><div class="section-head"><div><h2>تقييمات العملاء</h2></div></div>
+ ${list.length?list.map(r=>`<div style="background:#141419;border:1px solid #26262e;border-radius:22px;padding:18px;margin-bottom:12px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#ff5a5a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:950;font-size:20px">${esc(String(r.customer_name||'ع').trim().charAt(0))}</span><div><strong>${esc(r.customer_name)}</strong><div style="color:#9a9aa5;font-size:12px">${new Date(r.created_at).toLocaleDateString('ar-SA')}</div></div><span style="background:rgba(255,90,90,.15);color:#ff7b7b;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800">مشتري موثق ✓</span></div><span style="color:#ffc107;font-size:18px">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div><p style="margin:12px 0 0">${esc(r.comment)}</p></div>`).join(''):'<div class="empty">لا توجد تقييمات بعد، كن أول من يقيّم.</div>'}
+ <form id="reviewForm" data-product="${productId}" class="form-card" style="margin-top:14px"><h3>أضف تقييمك</h3><div class="field"><label>النجوم</label><select class="input" name="rating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></div><div class="field"><label>تعليقك</label><textarea class="input" name="comment" required maxlength="500" placeholder="اكتب رأيك في المنتج"></textarea></div><button class="btn primary" style="margin-top:10px">نشر التقييم</button></form></section>`;
+}
 function detailHtml() {
   const detail = state.detail;
   if (!detail) return homeHtml();
@@ -1019,7 +1026,7 @@ function detailHtml() {
           </div>
         </div>
       </div></article>
-      ${otherProductsHtml(p.id)}`;
+      ${reviewsHtml(p.id)}${otherProductsHtml(p.id)}`;
   }
   const offer = state.offers.find((x) => x.id === detail.id) || detail.item;
   if (!offer) return '<div class="empty">العرض غير موجود.</div>';
@@ -1629,6 +1636,7 @@ function formDataObject(form) {
 }
 
 function bindForms() {
+  const rf=document.getElementById('reviewForm'); if(rf) rf.addEventListener('submit',async e=>{e.preventDefault();if(!localStorage.getItem('waslahRegistered')||localStorage.getItem('waslahRegistered')==='guest'){state.forceRegister=true;state.welcomeClosed=false;toast('سجّل أولاً لإضافة تقييم');render();return;}const d=new FormData(rf);try{await sbFetch('/rest/v1/reviews',{method:'POST',body:{product_id:Number(rf.dataset.product),customer_name:localStorage.getItem('waslahCustomerName')||'عميل وصلة Q',rating:Number(d.get('rating')),comment:String(d.get('comment')||'').trim()}});toast('شكراً، تم نشر تقييمك ✅');await refreshStore();render();}catch(err){toast('تعذر نشر التقييم، حاول مرة أخرى');}});
   document.querySelectorAll('[data-logo-company]').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{toast('جاري رفع الشعار...');const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});const url=await uploadImageToStorage(dataUrl);const logos={...((state.settings&&state.settings.companyLogos)||{}),[inp.dataset.logoCompany]:url};await sbFetch('/rest/v1/settings?id=eq.1',{method:'PATCH',auth:true,body:{company_logos:logos}});state.settings.companyLogos=logos;toast('تم حفظ الشعار ✅');render();}catch(e){toast('تعذر رفع الشعار، حاول مرة أخرى');}}));
   const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
   const cf=document.getElementById('welcomeCodeForm'); if(cf) cf.addEventListener('submit',async e=>{e.preventDefault();const code=String(new FormData(cf).get('wcode')||'').replace(/[^0-9]/g,'');try{const result=await sbFetch('/rest/v1/rpc/verify_customer_phone_otp',{method:'POST',body:{p_phone:state.customerAuthPhone,p_code:code}});if(!result||!result.session_token)throw new Error('الكود غير صحيح');saveCustomerSession(result.session_token,result.phone||state.customerAuthPhone);localStorage.setItem('waslahRegistered','phone');state.forceRegister=false;state.welcomeClosed=true;state.welcomeStep='';toast('تم التسجيل برقم هاتفك ✅');render();}catch(err){toast(customerRpcError(err,'الكود غير صحيح أو منتهي'));}});
