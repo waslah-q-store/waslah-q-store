@@ -925,6 +925,18 @@ function filteredProducts() {
   });
 }
 
+function companiesHtml(){
+ const ops=OPERATORS.filter(o=>o.value!=='all');
+ return `<section class="section"><div class="section-head"><div><h2>الأقسام</h2><p class="sub">اختر الشركة لعرض عروضها</p></div></div>
+ <div class="grid">${ops.map(o=>{const n=state.products.filter(pr=>pr.operator===o.value).length;return `<button class="card company-card" data-action="open-company" data-company="${o.value}" style="padding:22px;text-align:center;cursor:pointer"><div style="font-size:26px;font-weight:950">${o.label}</div><div class="muted">${n} عرض</div></button>`}).join('')}</div></section>`;
+}
+function companyHtml(){
+ const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
+ const products=state.products.filter(pr=>pr.operator===op);
+ return `<div class="back-row"><button class="btn" data-action="back">← الرجوع إلى الأقسام</button></div>
+ <section class="section"><div class="section-head"><div><h2>${label}</h2><p class="sub">عروض ${label}</p></div></div>
+ ${products.length?`<div class="grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
+}
 function homeHtml() {
   const heroOffer = state.offers.find((o) => o.featured) || state.offers[0];
   const products = filteredProducts();
@@ -939,6 +951,7 @@ function homeHtml() {
       <div class="grid">${state.offers.map(offerCard).join('')}</div>
     </section>` : ''}
 
+    ${companiesHtml()}
     <section class="section">
       <div class="offers-ticker"><div class="ticker-track">${state.settings.tickerText?`<span>${esc(state.settings.tickerText)}</span><span>${esc(state.settings.tickerText)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')}</div></div>
       <div id="productGrid">${products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد منتجات مطابقة حالياً.</div>'}</div>
@@ -1594,6 +1607,7 @@ function render() {
   let main = '';
   if (state.mode === 'loading') main = '<div class="empty">جاري تحميل متجر وصلة Q...</div>';
   else if (state.view === 'home') main = homeHtml();
+  else if (state.view === 'company') main = companyHtml();
   else if (state.view === 'offers') main = offersHtml();
   else if (state.view === 'search') main = searchHtml();
   else if (state.view === 'cart') main = cartHtml();
@@ -2745,6 +2759,7 @@ document.addEventListener('click', async (event) => {
   } else if (action === 'set-theme-color') { document.documentElement.dataset.colorTheme=target.dataset.theme; localStorage.setItem('waslahColorTheme',target.dataset.theme); toast('تم تغيير ثيم الموقع 🎨'); } else if (action === 'drawer-register') { state.accountMenu=false; state.forceRegister=true; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.forceRegister=false; state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
+  } else if (action === 'open-company') { state.company=target.dataset.company; state.view='company'; render(); window.scrollTo({top:0});
   } else if (action === 'nav') {
     state.accountMenu = false;
     state.view = target.dataset.view;
