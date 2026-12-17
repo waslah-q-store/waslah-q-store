@@ -560,7 +560,7 @@ async function uploadImageToStorage(dataUrl) {
   const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] || blob.type || 'image/webp';
   const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${extension}`;
-  let lastErr; for(let i=0;i<3;i++){try{await sbFetch(`/storage/v1/object/product-images/${path}`,{method:'POST',auth:true,body:blob,contentType:mime,headers:{'x-upsert':'true'}});lastErr=null;break}catch(e){lastErr=e;await new Promise(r=>setTimeout(r,1500))}} if(lastErr) throw new Error('تعذر رفع الصورة، تحقق من الاتصال وحاول مرة أخرى');
+  let lastErr; for(let i=0;i<3;i++){try{await sbFetch(`/storage/v1/object/product-images/${path}`,{method:'POST',auth:true,body:blob,contentType:mime,timeout:60000,headers:{'x-upsert':'true'}});lastErr=null;break}catch(e){lastErr=e;await new Promise(r=>setTimeout(r,1500))}} if(lastErr) throw new Error('تعذر رفع الصورة، تحقق من الاتصال وحاول مرة أخرى');
   return `${SUPABASE_URL}/storage/v1/object/public/product-images/${path}`;
 }
 
