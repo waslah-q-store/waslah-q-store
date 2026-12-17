@@ -391,7 +391,7 @@ function rest(table, query = '') {
 // Row mappers: database snake_case <-> UI camelCase
 function mapSettings(r) {
   if (!r) return seedDb().settings;
-  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '' };
+  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '', companyLogos: r.company_logos || {} };
 }
 function mapProduct(r) {
   return { id: r.id, name: r.name, operator: r.operator, category: r.category, price: Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), stock: r.stock, trackStock: r.track_stock, status: r.status, description: r.description || '', features: r.features || '', details: r.details || '', imageUrl: r.image_url || '', featured: r.featured, sortOrder: r.sort_order, createdAt: r.created_at, updatedAt: r.updated_at };
@@ -926,16 +926,16 @@ function filteredProducts() {
 }
 
 function companiesHtml(){
- const ops=OPERATORS.filter(o=>o.value!=='all');
+ const ops=OPERATORS.filter(o=>o.value!=='all'); const logos=(state.settings&&state.settings.companyLogos)||{};
  return `<section class="section"><div class="section-head"><div><h2>الأقسام</h2><p class="sub">اختر الشركة لعرض عروضها</p></div></div>
- <div class="grid">${ops.map(o=>{const n=state.products.filter(pr=>pr.operator===o.value).length;return `<button class="card company-card" data-action="open-company" data-company="${o.value}" style="padding:22px;text-align:center;cursor:pointer"><div style="font-size:26px;font-weight:950">${o.label}</div><div class="muted">${n} عرض</div></button>`}).join('')}</div></section>`;
+ <div style="display:flex;gap:14px;overflow-x:auto;padding:6px 2px">${ops.map(o=>`<button data-action="open-company" data-company="${o.value}" style="flex:0 0 auto;background:none;border:0;cursor:pointer;text-align:center;color:inherit"><span style="display:flex;width:72px;height:72px;border-radius:50%;align-items:center;justify-content:center;background:#141419;border:1px solid #26262e;overflow:hidden;font-weight:950;font-size:15px;color:#fff">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${o.label}" style="width:100%;height:100%;object-fit:cover">`:o.label}</span><span style="display:block;margin-top:6px;font-weight:800;font-size:13px">${o.label}</span></button>`).join('')}</div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
  const products=state.products.filter(pr=>pr.operator===op);
  return `<div class="back-row"><button class="btn" data-action="back">← الرجوع إلى الأقسام</button></div>
  <section class="section"><div class="section-head"><div><h2>${label}</h2><p class="sub">عروض ${label}</p></div></div>
- ${products.length?`<div class="grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
+ ${products.length?`<div class="grid company-grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
 }
 function homeHtml() {
   const heroOffer = state.offers.find((o) => o.featured) || state.offers[0];
@@ -1574,7 +1574,7 @@ function adminSettingsHtml(settings) {
         <small id="fontScaleHelp">حرّك المنزلق لمعاينة الحجم مباشرة في هذه الصفحة. لن يتغير خط المتجر عند العملاء إلا بعد الضغط على «حفظ الإعدادات».</small>
       </div>
     </div>
-    <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
+    <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><div class="field full"><label>شعارات الشركات (اضغط لرفع شعار كل شركة)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<label class="btn" style="cursor:pointer">${o.label}<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label>`).join('')}</div></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
   </form>
   <form id="greenApiNotificationsForm" class="form-card" autocomplete="off">
     <h3 style="margin-top:0">تنبيهات واتساب للطلبات الجديدة عبر Green API</h3>
@@ -1631,6 +1631,7 @@ function formDataObject(form) {
 }
 
 function bindForms() {
+  document.querySelectorAll('[data-logo-company]').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{toast('جاري رفع الشعار...');const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});const url=await uploadImageToStorage(dataUrl);const logos={...((state.settings&&state.settings.companyLogos)||{}),[inp.dataset.logoCompany]:url};await sbFetch('/rest/v1/settings?id=eq.1',{method:'PATCH',auth:true,body:{company_logos:logos}});state.settings.companyLogos=logos;toast('تم حفظ الشعار ✅');render();}catch(e){toast('تعذر رفع الشعار، حاول مرة أخرى');}}));
   const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
   const cf=document.getElementById('welcomeCodeForm'); if(cf) cf.addEventListener('submit',async e=>{e.preventDefault();const code=String(new FormData(cf).get('wcode')||'').replace(/[^0-9]/g,'');try{const result=await sbFetch('/rest/v1/rpc/verify_customer_phone_otp',{method:'POST',body:{p_phone:state.customerAuthPhone,p_code:code}});if(!result||!result.session_token)throw new Error('الكود غير صحيح');saveCustomerSession(result.session_token,result.phone||state.customerAuthPhone);localStorage.setItem('waslahRegistered','phone');state.forceRegister=false;state.welcomeClosed=true;state.welcomeStep='';toast('تم التسجيل برقم هاتفك ✅');render();}catch(err){toast(customerRpcError(err,'الكود غير صحيح أو منتهي'));}});
   const ef=document.getElementById('welcomeEmailForm'); if(ef) ef.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(ef);localStorage.setItem('waslahCustomerEmail',d.get('wemail'));localStorage.setItem('waslahRegistered','email');state.forceRegister=false;state.welcomeClosed=true;toast('تم التسجيل ببريدك الإلكتروني ✅');render();});

@@ -1251,3 +1251,5 @@ html[data-theme="dark"] .chip,html[data-theme="dark"] .pill,html[data-theme="dar
 html[data-theme="dark"] .chip.active,html[data-theme="dark"] .step-num{background:#c62828!important;color:#fff!important}
 html[data-theme="dark"] .slogan,html[data-theme="dark"] .muted,html[data-theme="dark"] small,html[data-theme="dark"] .product-desc{color:#b9b9c2!important}
 html[data-theme="dark"] .placeholder,html[data-theme="dark"] .card-media,html[data-theme="dark"] .detail-media{background:linear-gradient(135deg,#1a1a20,#3a0d10)!important}
+
+.company-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
