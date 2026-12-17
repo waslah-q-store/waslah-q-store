@@ -1235,3 +1235,19 @@ html[data-theme="dark"] .coverage-float{background:linear-gradient(145deg,#1b4f7
 html[data-theme="dark"] .top-strip{background:linear-gradient(90deg,#0e7c66,#1d4e63,#10222f)!important}
 html[data-theme="dark"] .chip.active,html[data-theme="dark"] .step-num{background:#0e7c66!important;color:#fff!important}
 .nav-btn.home .nav-icon{font-size:26px;font-weight:900;line-height:1}
+
+/* Dark mode like reference: black, dark cards, red accents */
+html[data-theme="dark"] body,html[data-theme="dark"] .container,html[data-theme="dark"] main{background:#050507!important;color:#fff!important}
+html[data-theme="dark"] .header{background:rgba(5,5,7,.97)!important;border-bottom-color:#1c1c22!important}
+html[data-theme="dark"] .card,html[data-theme="dark"] .product-card,html[data-theme="dark"] .offer-card,html[data-theme="dark"] .form-card,html[data-theme="dark"] .faq-item,html[data-theme="dark"] .step,html[data-theme="dark"] .detail-box,html[data-theme="dark"] .welcome-modal,html[data-theme="dark"] .account-drawer,html[data-theme="dark"] .cart-row,html[data-theme="dark"] .request-row,html[data-theme="dark"] .empty,html[data-theme="dark"] .stat{background:#141419!important;color:#fff!important;border:1px solid #26262e!important;border-radius:22px;box-shadow:none!important}
+html[data-theme="dark"] .price,html[data-theme="dark"] [class*="price"]{color:#ff4d4d!important}
+html[data-theme="dark"] .btn.order-glass{background:transparent!important;color:#ff4d4d!important;border:1.5px solid #ff4d4d!important;border-radius:16px!important;box-shadow:none!important}
+html[data-theme="dark"] .offers-ticker{background:#141419!important;color:#fff!important;border:1px solid #26262e}
+html[data-theme="dark"] .bottom-nav{background:rgba(10,10,13,.96)!important;border-color:#26262e!important}
+html[data-theme="dark"] .nav-btn.home{background:linear-gradient(145deg,#ff4d4d,#c62828)!important}
+html[data-theme="dark"] .bottom-nav .active{color:#ff4d4d!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#0b0b0f!important;color:#fff!important;border-color:#2c2c35!important}
+html[data-theme="dark"] .chip,html[data-theme="dark"] .pill,html[data-theme="dark"] .btn:not(.primary){background:#141419!important;color:#fff!important;border-color:#2c2c35!important}
+html[data-theme="dark"] .chip.active,html[data-theme="dark"] .step-num{background:#c62828!important;color:#fff!important}
+html[data-theme="dark"] .slogan,html[data-theme="dark"] .muted,html[data-theme="dark"] small,html[data-theme="dark"] .product-desc{color:#b9b9c2!important}
+html[data-theme="dark"] .placeholder,html[data-theme="dark"] .card-media,html[data-theme="dark"] .detail-media{background:linear-gradient(135deg,#1a1a20,#3a0d10)!important}
