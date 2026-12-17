@@ -572,9 +572,9 @@ function themeToggleHtml(){const dark=currentTheme()==='dark';return `<button cl
 function headerHtml() {
   const s = state.settings;
   const storeName = esc(s.storeName || 'متجر وصلة Q').replace(/Q/g, '<b>Q</b>');
+  const city = s.city ? esc(s.city) : 'فحص التغطية';
   return `
-    <div class="top-strip"></div>
-    <header class="header">
+    <header class="header ref-header">
       <div class="header-inner">
         <button class="brand" data-action="nav" data-view="home" aria-label="الرئيسية">
           <span class="brand-mark" aria-hidden="true">Q</span>
@@ -585,8 +585,9 @@ function headerHtml() {
         </button>
         <div class="header-actions">
           ${themeToggleHtml()}
-          ${state.customerAuthenticated ? `<span class="customer-chip" title="حساب العميل"><span aria-hidden="true">●</span><span class="customer-phone">${esc(customerPhoneDisplay(state.customerPhone))}</span></span><button class="btn header-btn" data-action="customer-logout">خروج العميل</button>` : ''}
-          
+          <button class="header-bell" data-action="nav" data-view="myorders" aria-label="طلباتي" title="طلباتي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
+          <a class="city-chip" href="https://www.cst.gov.sa/services/Coverage-Maps" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span>${city}</span></a>
+          ${state.customerAuthenticated ? `<button class="btn header-btn" data-action="customer-logout">خروج</button>` : ''}
         </div>
       </div>
     </header>`;
@@ -887,21 +888,27 @@ function productCard(product) {
   const available = productAvailable(product);
   const discount = product.compareAt && product.compareAt > product.price
     ? Math.round((1 - product.price / product.compareAt) * 100) : 0;
-  return `<article class="card">
-    <button class="card-media" data-action="detail-product" data-id="${product.id}" aria-label="تفاصيل ${esc(product.name)}">
-      ${product.imageUrl ? `<img src="${esc(normalizeImage(product.imageUrl))}" alt="${esc(product.name)}" loading="lazy">` : `<span class="placeholder">${esc(product.operator)}</span>`}
-      ${discount ? `<span class="badge">خصم ${discount}%</span>` : ''}
-      ${!available ? `<span class="badge danger">غير متوفر</span>` : ''}
-    </button>
+  let favs = []; try { favs = JSON.parse(localStorage.getItem('waslahFavorites') || '[]'); } catch {}
+  const fav = favs.includes(product.id);
+  return `<article class="card ref-card">
+    <div class="card-media-wrap">
+      <button class="card-media" data-action="detail-product" data-id="${product.id}" aria-label="تفاصيل ${esc(product.name)}">
+        ${product.imageUrl ? `<img src="${esc(normalizeImage(product.imageUrl))}" alt="${esc(product.name)}" loading="lazy">` : `<span class="placeholder">${esc(OPERATOR_LABELS[product.operator] || product.operator)}</span>`}
+      </button>
+      ${discount ? `<span class="badge ref-badge">خصم ${discount}%</span>` : ''}
+      ${!available ? `<span class="badge danger ref-badge">غير متوفر</span>` : ''}
+      <button class="fav-btn ${fav ? 'active' : ''}" data-action="fav-product" data-id="${product.id}" aria-label="المفضلة" aria-pressed="${fav}"><svg viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/></svg></button>
+    </div>
     <div class="card-body">
-      <div class="operator">${esc(OPERATOR_LABELS[product.operator] || product.operator)}</div>
       <h3>${esc(product.name)}</h3>
-      <div class="desc">${esc(product.description || product.details || '')}</div>
-      <div class="price-row"><span class="price">${money(product.price)}</span>${product.compareAt ? `<span class="old-price">${money(product.compareAt)}</span>` : ''}</div>
+      <div class="desc">${esc(OPERATOR_LABELS[product.operator] || product.operator)}${product.description ? ' · ' + esc(product.description) : ''}</div>
+      <div class="price-add-row">
+        <div class="price-stack"><span class="price">${money(product.price)}</span>${product.compareAt && product.compareAt > product.price ? `<span class="old-price">${money(product.compareAt)}</span>` : ''}</div>
+        <button class="add-btn" data-action="add-cart" data-id="${product.id}" ${available ? '' : 'disabled'} aria-label="إضافة ${esc(product.name)} إلى السلة">+</button>
+      </div>
       <div class="stock">${product.trackStock ? (available ? `متوفر · المخزون ${product.stock}` : 'غير متوفر حالياً') : 'متوفر'}</div>
       <div class="card-actions">
         <button class="btn primary order-glass" data-action="request-product" data-id="${product.id}" ${available ? '' : 'disabled'}>اطلب الآن</button>
-        
       </div>
     </div>
   </article>`;
@@ -939,9 +946,10 @@ function filteredProducts() {
 
 function companiesHtml(){
  const ops=OPERATORS.filter(o=>o.value!=='all'); const logos=(state.settings&&state.settings.companyLogos)||{};
- const styles={STC:'linear-gradient(145deg,#7b2ff7,#4a00e0)',Mobily:'linear-gradient(145deg,#00c6ff,#0072ff)',Zain:'linear-gradient(145deg,#a8e063,#11998e)',Salam:'linear-gradient(145deg,#11998e,#38ef7d)',Netflix:'linear-gradient(145deg,#000,#434343)',Shahid:'linear-gradient(145deg,#0f2027,#2c5364)'};
- const names={STC:'stc',Mobily:'موبايلي',Zain:'zain',Salam:'salam',Netflix:'N',Shahid:'شاهد'};
- return `<section class="section"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value).length;const ribbon=count?`${count} ${count===1?'عرض':'عروض'}` :esc(o.label);return `<button class="company-tile" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}" style="position:relative;border:0;cursor:pointer;border-radius:24px;aspect-ratio:4/4.6;background:${styles[o.value]};color:${o.value==='Netflix'?'#e50914':'#fff'};font-size:${o.value==='Netflix'?'84px':'34px'};font-weight:950;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${o.label}" style="width:100%;height:100%;object-fit:cover">`:names[o.value]}<span class="tile-ribbon" aria-hidden="true">${ribbon}</span></button>`}).join('')}</div></section>`;
+ const pastels={STC:'#efe7ff',Mobily:'#e3f0ff',Zain:'#ffe7f1',Salam:'#e2f7e9',Netflix:'#ffe3e3',Shahid:'#e6ecff'};
+ const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6'};
+ const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد'};
+ return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value).length;return `<button class="cat-item" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
@@ -957,27 +965,38 @@ function tickerHtml(){
   return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track">${items}</div></div>`;
 }
 function homeHtml() {
-  const heroOffer = state.offers.find((o) => o.featured) || state.offers[0];
-  const products = filteredProducts();
+  const featured = state.products.slice(0, 4);
   const hasBanners = sortedBanners(state.banners).some((banner) => banner.imageUrl);
   return `
-    ${bannerSliderHtml()}
+    <div class="ref-search">
+      <span class="ref-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
+      <input id="homeSearch" type="search" placeholder="ابحث عن عرض، شركة، اشتراك..." value="${esc(state.query)}" aria-label="البحث في المتجر">
+      <button class="ref-search-filter" data-action="nav" data-view="search" aria-label="كل الفلاتر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
+    </div>
+    ${hasBanners ? bannerSliderHtml() : `<section class="ref-hero"><div class="ref-hero-text"><h2>${esc(state.settings.slogan || 'الإنترنت المناسب يبدأ من عندنا!')}</h2><p>نفحص التغطية في موقعك، ونختار لك الأفضل، ويصلك المندوب للتركيب والتفعيل.</p><button class="ref-hero-btn" data-action="nav" data-view="offers">تصفح العروض ‹</button></div><div class="ref-hero-mark" aria-hidden="true">Q</div></section>`}
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
-
-    
-
     ${companiesHtml()}
-
+    ${featured.length ? `<section class="section ref-featured">
+      <div class="section-head ref-section-head"><h2>عروض مميزة</h2><button class="view-all" data-action="nav" data-view="offers">عرض الكل ‹</button></div>
+      <div class="grid ref-grid">${featured.map(productCard).join('')}</div>
+    </section>` : ''}
     <section class="section">
-      <div class="section-head"><div><h2>كيف نخدمك؟</h2></div></div>
+      <div class="section-head ref-section-head"><h2>تسوّق حسب الفئة</h2><button class="view-all" data-action="nav" data-view="offers">عرض الكل ‹</button></div>
+      <div class="ref-wide-card">
+        <div class="ref-wide-text"><h3>باقات الإنترنت المنزلي والمتنقل</h3><p>نفحص التغطية أولاً ثم نركّب ونفعّل، وتجرّب الخدمة من يومين إلى ثلاثة أيام.</p><button class="ref-wide-btn" data-action="open-request" data-type="coverage">اطلب فحص التغطية ←</button></div>
+        <div class="ref-wide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01"/><path d="M8.5 9.5a5 5 0 0 1 7 0M5.6 6.6a9 9 0 0 1 12.8 0"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-head ref-section-head"><h2>كيف نخدمك؟</h2></div>
       <div class="steps">
         <div class="step"><div class="step-num">1</div><h3>نفحص التغطية</h3><p>أرسل مدينتك وحيّك ونراجع الخيارات المناسبة لموقعك.</p></div>
         <div class="step"><div class="step-num">2</div><h3>نركّب ونفعّل</h3><p>يصل المندوب إلى موقعك ويساعدك في التركيب والتفعيل.</p></div>
         <div class="step"><div class="step-num">3</div><h3>تجرّب وتحكم</h3><p>${state.settings.trialDays ? esc(state.settings.trialDays) : 'جرّب الخدمة واحكم على مناسبتها لك.'}</p></div>
       </div>
     </section>
-    <section class="section"><div class="section-head"><div><h2>الأسئلة الشائعة</h2></div></div>
+    <section class="section"><div class="section-head ref-section-head"><h2>الأسئلة الشائعة</h2></div>
       <details class="detail-box"><summary><strong>كيف يتم التركيب؟</strong></summary><p>نفحص التغطية في موقعك أولاً، ثم يصلك المندوب للتركيب والتفعيل.</p></details>
       <details class="detail-box"><summary><strong>هل توجد تجربة؟</strong></summary><p>تجرّب الخدمة من يومين إلى ثلاثة أيام وتحكم على مناسبتها لك.</p></details>
       <details class="detail-box"><summary><strong>كيف أطلب؟</strong></summary><p>اختر العرض واضغط اطلب الآن، وسجّل اسمك ورقم جوالك ومدينتك وحيّك وسنتواصل معك.</p></details>
@@ -1688,6 +1707,13 @@ function bindForms() {
       event.preventDefault();
       sendAiChatMessage(aiChatInput ? aiChatInput.value : state.aiChat.draft);
     });
+  }
+  const homeSearch = document.getElementById('homeSearch');
+  if (homeSearch) {
+    homeSearch.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { state.query = homeSearch.value; state.view = 'search'; render(); }
+    });
+    homeSearch.addEventListener('change', () => { state.query = homeSearch.value; });
   }
   const search = document.getElementById('searchInput');
   if (search) {
@@ -2845,6 +2871,12 @@ document.addEventListener('click', async (event) => {
     state.detail = null;
     history.pushState(null,'',location.pathname+location.search);
     render(); window.scrollTo({ top: 0 });
+  } else if (action === 'fav-product') {
+    let favs = []; try { favs = JSON.parse(localStorage.getItem('waslahFavorites') || '[]'); } catch {}
+    favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
+    localStorage.setItem('waslahFavorites', JSON.stringify(favs));
+    toast(favs.includes(id) ? 'أُضيف إلى المفضلة ❤' : 'أُزيل من المفضلة');
+    render();
   } else if (action === 'add-cart') {
     const row = state.cart.find((i) => i.productId === id);
     if (row) row.quantity += 1;
