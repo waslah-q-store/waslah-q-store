@@ -1253,3 +1253,26 @@ html[data-theme="dark"] .slogan,html[data-theme="dark"] .muted,html[data-theme="
 html[data-theme="dark"] .placeholder,html[data-theme="dark"] .card-media,html[data-theme="dark"] .detail-media{background:linear-gradient(135deg,#1a1a20,#3a0d10)!important}
 
 .company-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* Fixed full-width bottom navigation (edge to edge, not floating) */
+.bottom-nav{
+  position:fixed!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  transform:none!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  border-radius:0!important;
+  border:0!important;
+  border-top:1px solid rgba(8,127,91,.14)!important;
+  box-shadow:0 -8px 28px rgba(16,42,67,.12)!important;
+  padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+  overflow:visible!important;
+}
+.bottom-nav::before{display:none!important}
+html[data-theme="dark"] .bottom-nav{border-top:1px solid #26262e!important;box-shadow:0 -8px 28px rgba(0,0,0,.45)!important}
+@media(max-width:430px){
+  .bottom-nav{width:100%!important;padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important}
+}
