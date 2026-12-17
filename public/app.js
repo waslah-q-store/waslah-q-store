@@ -88,6 +88,8 @@ const state = {
   offers: [],
   banners: [],
   bannerIndex: 0,
+  customerCity: (()=>{try{return localStorage.getItem('waslahCustomerCity')||''}catch{return ''}})(),
+  customerCityBusy: false,
   dashboard: null,
   view: 'home',
   filter: 'all',
@@ -569,10 +571,39 @@ function currentTheme(){try{return localStorage.getItem('waslahQTheme')==='dark'
 function applyTheme(theme){document.documentElement.dataset.theme=theme;document.documentElement.dataset.colorTheme=localStorage.getItem('waslahColorTheme')||'green';try{localStorage.setItem('waslahQTheme',theme)}catch{}}
 applyTheme(currentTheme());
 function themeToggleHtml(){const dark=currentTheme()==='dark';return `<button class="icon-btn theme-toggle" data-action="theme-toggle" aria-label="${dark?'الثيم الفاتح':'الثيم الداكن'}" title="${dark?'الثيم الفاتح':'الثيم الداكن'}">${dark?'☀':'☾'}</button>`}
+
+function updateCityChip(){const el=document.querySelector('.city-chip span');if(el)el.textContent=state.customerCityBusy?'جارٍ التحديد…':(state.customerCity||'موقعك');}
+async function locateCustomerCity(userInitiated){
+  if(state.customerCityBusy)return;
+  if(!('geolocation' in navigator)){if(userInitiated)toast('تحديد الموقع غير مدعوم في هذا المتصفح');return;}
+  state.customerCityBusy=true;updateCityChip();
+  try{
+    const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:10000,maximumAge:600000}));
+    const {latitude,longitude}=pos.coords;
+    const res=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=ar`);
+    if(!res.ok)throw new Error('geocode');
+    const data=await res.json();
+    const city=String(data.city||data.locality||data.principalSubdivision||'').trim();
+    if(!city)throw new Error('geocode');
+    state.customerCity=city;
+    try{localStorage.setItem('waslahCustomerCity',city);}catch{}
+    if(userInitiated)toast(`موقعك الحالي: ${city} 📍`);
+  }catch(err){
+    if(userInitiated)toast(err&&err.code===1?'لم يتم السماح بالموقع، فعّله من إعدادات المتصفح لعرض مدينتك':'تعذر تحديد موقعك الآن، حاول مرة أخرى');
+  }finally{state.customerCityBusy=false;updateCityChip();}
+}
+async function initCustomerCity(){
+  try{
+    if(!navigator.permissions||!navigator.permissions.query)return;
+    const status=await navigator.permissions.query({name:'geolocation'});
+    if(status.state==='granted')locateCustomerCity(false);
+    status.onchange=()=>{if(status.state==='granted')locateCustomerCity(false);};
+  }catch{}
+}
 function headerHtml() {
   const s = state.settings;
   const storeName = esc(s.storeName || 'متجر وصلة Q').replace(/Q/g, '<b>Q</b>');
-  const city = s.city ? esc(s.city) : 'فحص التغطية';
+  const city = state.customerCityBusy ? 'جارٍ التحديد…' : (state.customerCity ? esc(state.customerCity) : 'موقعك');
   return `
     <header class="header ref-header">
       <div class="header-inner">
@@ -586,7 +617,7 @@ function headerHtml() {
         <div class="header-actions">
           ${themeToggleHtml()}
           <button class="header-bell" data-action="nav" data-view="myorders" aria-label="طلباتي" title="طلباتي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
-          <a class="city-chip" href="https://www.cst.gov.sa/services/Coverage-Maps" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span>${city}</span></a>
+          <button type="button" class="city-chip" data-action="locate-city" aria-label="تحديد موقعك الحالي" title="اضغط لتحديد مدينتك الحالية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span>${city}</span></button>
           ${state.customerAuthenticated ? `<button class="btn header-btn" data-action="customer-logout">خروج</button>` : ''}
         </div>
       </div>
@@ -689,7 +720,7 @@ function accountHtml() {
   ${orders.length ? orders.map(o=>`<article class="request-row"><div><strong>${esc(o.productName||o.type||'طلب')}</strong><div class="stock">${esc(o.date||'')} · ${esc(o.city||'')} ${esc(o.district||'')}</div></div><span class="pill">${o.total?money(o.total):''} ${esc(REQUEST_STATUSES[o.status]||'قيد المتابعة')}</span></article>`).join('') : '<div class="empty">لا توجد طلبات سابقة على هذا الجهاز بعد. عند إرسال طلب سيظهر هنا.</div>'}
   ${customerPushHtml()}
   <h3 style="margin-top:22px">سياسة الخصوصية</h3>
-  <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>طلباتك الظاهرة هنا محفوظة على جهازك، وبيانات الطلب لدى المتجر محمية ولا يطّلع عليها إلا إدارة المتجر.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
+  <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>عرض مدينتك في أعلى الموقع اختياري وبإذنك من المتصفح؛ لا نحفظ إحداثياتك، ويُحفظ اسم المدينة فقط على جهازك.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>طلباتك الظاهرة هنا محفوظة على جهازك، وبيانات الطلب لدى المتجر محمية ولا يطّلع عليها إلا إدارة المتجر.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
   </section>`;
 }
 
@@ -2856,7 +2887,7 @@ document.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   const id = target.dataset.id ? Number(target.dataset.id) : null;
 
-  if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'enable-customer-push') { await enableCustomerPush(); } else if (action === 'send-push') { await sendPushNotification(); } else if (action === 'theme-toggle') {
+  if (action === 'locate-city') { await locateCustomerCity(true); } else if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'enable-customer-push') { await enableCustomerPush(); } else if (action === 'send-push') { await sendPushNotification(); } else if (action === 'theme-toggle') {
     applyTheme(currentTheme()==='dark'?'light':'dark');
     render();
   } else if (action === 'customer-admin') {
@@ -3022,6 +3053,7 @@ document.addEventListener('keydown', (event) => {
   window.scrollTo({ top: 0 });
   processAuthHash();
   render();
+  initCustomerCity();
   await loadStore();
   state.cart = state.cart.filter((item) => state.products.some((p) => p.id === item.productId));
   saveCart();
