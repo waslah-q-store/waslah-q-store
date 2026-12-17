@@ -650,9 +650,6 @@ function bannerSliderHtml() {
       ${banners.length > 1 ? `<button type="button" class="banner-arrow banner-prev" data-action="banner-prev" aria-label="الصورة السابقة">›</button>
       <button type="button" class="banner-arrow banner-next" data-action="banner-next" aria-label="الصورة التالية">‹</button>` : ''}
     </div>
-    ${banners.length > 1 ? `<div class="banner-dots" role="tablist" aria-label="اختيار صورة العرض">
-      ${banners.map((banner, i) => `<button type="button" class="banner-dot ${i === index ? 'active' : ''}" data-action="banner-dot" data-index="${i}" aria-label="عرض الصورة ${i + 1}" aria-current="${i === index}"></button>`).join('')}
-    </div>` : ''}
   </section>`;
 }
 
@@ -662,10 +659,6 @@ function setBannerIndex(index) {
   state.bannerIndex = ((index % count) + count) % count;
   const track = document.querySelector('.banner-track');
   if (track) track.style.transform = `translateX(${-state.bannerIndex * 100}%)`;
-  document.querySelectorAll('.banner-dot').forEach((dot, i) => {
-    dot.classList.toggle('active', i === state.bannerIndex);
-    dot.setAttribute('aria-current', String(i === state.bannerIndex));
-  });
 }
 
 let bannerAutoplayTimer = null;

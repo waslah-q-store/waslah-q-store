@@ -1404,3 +1404,6 @@ html[data-theme="dark"] .add-btn{background:transparent}
 @media(display-mode:standalone){
   .header{padding-top:max(env(safe-area-inset-top,0px),20px)!important}
 }
+
+/* Banner dots removed at owner request */
+.banner-dots,.banner-dot{display:none!important}
