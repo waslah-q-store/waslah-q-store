@@ -939,6 +939,12 @@ function companyHtml(){
  <section class="section"><div class="section-head"><div><h2>${label}</h2><p class="sub">عروض ${label}</p></div></div>
  ${products.length?`<div class="grid company-grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
 }
+function tickerHtml(){
+  const text=(state.settings&&state.settings.tickerText)||'';
+  if(!text && !state.products.length) return '';
+  const items=text?`<span>${esc(text)}</span><span>${esc(text)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('');
+  return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track">${items}</div></div>`;
+}
 function homeHtml() {
   const heroOffer = state.offers.find((o) => o.featured) || state.offers[0];
   const products = filteredProducts();
@@ -951,10 +957,6 @@ function homeHtml() {
     
 
     ${companiesHtml()}
-    <section class="section">
-      <div class="offers-ticker"><div class="ticker-track">${state.settings.tickerText?`<span>${esc(state.settings.tickerText)}</span><span>${esc(state.settings.tickerText)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')}</div></div>
-      
-    </section>
 
     <section class="section">
       <div class="section-head"><div><h2>كيف نخدمك؟</h2></div></div>
@@ -1627,7 +1629,7 @@ function render() {
   else if (state.view === 'account') main = accountHtml();
   else if (state.view === 'myorders') main = myOrdersHtml();
   else if (state.view === 'admin') main = adminHtml();
-  app.innerHTML = `${headerHtml()}<main class="container">${main}</main>
+  app.innerHTML = `${headerHtml()}${state.view==='home'&&state.mode!=='loading'?tickerHtml():''}<main class="container">${main}</main>
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)} · <button class="link-btn" data-action="nav" data-view="account">سياسة الخصوصية</button>${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
     ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
