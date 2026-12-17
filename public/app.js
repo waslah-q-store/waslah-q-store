@@ -707,7 +707,7 @@ function accountDrawerHtml(){
 }
 
 function welcomeHtml(){
- if(state.view==='admin'||location.hash==='#waslah-control'||localStorage.getItem('waslahRegistered')||state.welcomeClosed) return '';
+ const reg=localStorage.getItem('waslahRegistered'); if(state.view==='admin'||location.hash==='#waslah-control'||(reg&&reg!=='guest')||(state.welcomeClosed&&!state.forceRegister)) return '';
  const phonePart = state.welcomeStep==='code'
   ? '<form id="welcomeCodeForm" class="form-grid"><p class="sub">أرسلنا كود التحقق إلى واتساب رقمك، أدخله هنا</p><div class="field"><label>كود التحقق</label><input class="input" name="wcode" required inputmode="numeric" maxlength="6" dir="ltr" placeholder="------"></div><button class="btn primary" style="width:100%">تأكيد الكود والتسجيل</button></form>'
   : '<form id="welcomePhoneForm" class="form-grid"><div class="field"><label>الاسم</label><input class="input" name="wname" required maxlength="120"></div><div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div><button class="btn primary" style="width:100%">📱 إرسال كود واتساب والتسجيل برقم الهاتف</button></form>';
@@ -1618,8 +1618,8 @@ function formDataObject(form) {
 
 function bindForms() {
   const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
-  const cf=document.getElementById('welcomeCodeForm'); if(cf) cf.addEventListener('submit',async e=>{e.preventDefault();const code=String(new FormData(cf).get('wcode')||'').replace(/[^0-9]/g,'');try{const result=await sbFetch('/rest/v1/rpc/verify_customer_phone_otp',{method:'POST',body:{p_phone:state.customerAuthPhone,p_code:code}});if(!result||!result.session_token)throw new Error('الكود غير صحيح');saveCustomerSession(result.session_token,result.phone||state.customerAuthPhone);localStorage.setItem('waslahRegistered','phone');state.welcomeClosed=true;state.welcomeStep='';toast('تم التسجيل برقم هاتفك ✅');render();}catch(err){toast(customerRpcError(err,'الكود غير صحيح أو منتهي'));}});
-  const ef=document.getElementById('welcomeEmailForm'); if(ef) ef.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(ef);localStorage.setItem('waslahCustomerEmail',d.get('wemail'));localStorage.setItem('waslahRegistered','email');state.welcomeClosed=true;toast('تم التسجيل ببريدك الإلكتروني ✅');render();});
+  const cf=document.getElementById('welcomeCodeForm'); if(cf) cf.addEventListener('submit',async e=>{e.preventDefault();const code=String(new FormData(cf).get('wcode')||'').replace(/[^0-9]/g,'');try{const result=await sbFetch('/rest/v1/rpc/verify_customer_phone_otp',{method:'POST',body:{p_phone:state.customerAuthPhone,p_code:code}});if(!result||!result.session_token)throw new Error('الكود غير صحيح');saveCustomerSession(result.session_token,result.phone||state.customerAuthPhone);localStorage.setItem('waslahRegistered','phone');state.forceRegister=false;state.welcomeClosed=true;state.welcomeStep='';toast('تم التسجيل برقم هاتفك ✅');render();}catch(err){toast(customerRpcError(err,'الكود غير صحيح أو منتهي'));}});
+  const ef=document.getElementById('welcomeEmailForm'); if(ef) ef.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(ef);localStorage.setItem('waslahCustomerEmail',d.get('wemail'));localStorage.setItem('waslahRegistered','email');state.forceRegister=false;state.welcomeClosed=true;toast('تم التسجيل ببريدك الإلكتروني ✅');render();});
   const aiChatForm = document.getElementById('aiChatForm');
   const aiChatInput = document.getElementById('aiChatInput');
   const aiChatMessages = document.getElementById('aiChatMessages');
@@ -2728,7 +2728,7 @@ document.addEventListener('click', async (event) => {
     ['waslahRegistered','waslahCustomerEmail','waslahCustomerName','waslahCustomerPhone'].forEach(k=>localStorage.removeItem(k));
     state.accountMenu=false; state.welcomeClosed=false; state.view='home';
     await submitCustomerLogout(); state.welcomeClosed=false; state.view='home'; toast('تم تسجيل خروجك'); render(); window.scrollTo({top:0});
-  } else if (action === 'ai-chat-open') { if(!localStorage.getItem('waslahRegistered')||localStorage.getItem('waslahRegistered')==='guest'){state.welcomeClosed=false;toast('سجّل أولاً ببريدك الإلكتروني أو رقم هاتفك للتحدث مع المساعد');render();return;}
+  } else if (action === 'ai-chat-open') { if(!localStorage.getItem('waslahRegistered')||localStorage.getItem('waslahRegistered')==='guest'){state.forceRegister=true;state.welcomeClosed=false;toast('سجّل أولاً ببريدك الإلكتروني أو رقم هاتفك للتحدث مع المساعد');render();return;}
     openAiChat();
   } else if (action === 'ai-chat-close') {
     closeAiChat();
@@ -2742,7 +2742,7 @@ document.addEventListener('click', async (event) => {
     try{ await sbFetch('/rest/v1/rpc/customer_order_action',{method:'POST',body:{p_phone:phone,p_id:Number(target.dataset.id),p_action:action==='delete-my-order'?'delete':'resend'}});
       state.myOrdersLoaded=false; state.myServerOrders=[]; toast(action==='delete-my-order'?'تم حذف الطلب':'تم إرسال طلبك للموقع بانتظار موافقة الأدمن'); render();
     }catch(e){ toast('تعذر تنفيذ العملية الآن'); }
-  } else if (action === 'set-theme-color') { document.documentElement.dataset.colorTheme=target.dataset.theme; localStorage.setItem('waslahColorTheme',target.dataset.theme); toast('تم تغيير ثيم الموقع 🎨'); } else if (action === 'drawer-register') { state.accountMenu=false; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
+  } else if (action === 'set-theme-color') { document.documentElement.dataset.colorTheme=target.dataset.theme; localStorage.setItem('waslahColorTheme',target.dataset.theme); toast('تم تغيير ثيم الموقع 🎨'); } else if (action === 'drawer-register') { state.accountMenu=false; state.forceRegister=true; state.welcomeClosed=false; render(); } else if (action === 'welcome-skip') { state.forceRegister=false; state.welcomeClosed=true; localStorage.setItem('waslahRegistered','guest'); render();
   } else if (action === 'account-menu') { state.accountMenu = true; render();
   } else if (action === 'account-menu-close') { state.accountMenu = false; render();
   } else if (action === 'nav') {
@@ -2821,15 +2821,17 @@ document.addEventListener('click', async (event) => {
     state.requestPreset = { type: target.dataset.type || 'coverage', productId: '', offerId: '', operator: 'STC' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'request-product') {
-    if (!localStorage.getItem('waslahRegistered') || localStorage.getItem('waslahRegistered')==='guest') { state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك أو بريدك الإلكتروني لإرسال الطلب'); render(); return; }
+    if (!localStorage.getItem('waslahRegistered') || localStorage.getItem('waslahRegistered')==='guest') { state.forceRegister=true; state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك أو بريدك الإلكتروني لإرسال الطلب'); render(); return; }
     const product = state.products.find((p) => p.id === id);
     state.requestPreset = { type: 'order', productId: id, offerId: '', operator: product ? product.operator : 'STC' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'request-offer') {
+    if (!localStorage.getItem('waslahRegistered') || localStorage.getItem('waslahRegistered')==='guest') { state.forceRegister=true; state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك أو بريدك الإلكتروني لإرسال الطلب'); render(); return; }
     const offer = state.offers.find((o) => o.id === id);
     state.requestPreset = { type: 'order', productId: offer && offer.productId ? offer.productId : '', offerId: id, operator: offer ? offer.operator : 'STC' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'checkout') {
+    if (!localStorage.getItem('waslahRegistered') || localStorage.getItem('waslahRegistered')==='guest') { state.forceRegister=true; state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك أو بريدك الإلكتروني لإرسال الطلب'); render(); return; }
     state.requestPreset = { type: 'order', productId: '', offerId: '', operator: 'STC' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'admin-tab') {
