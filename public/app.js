@@ -1619,6 +1619,10 @@ function adminSettingsHtml(settings) {
     </div>
     <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><div class="field full"><label>شعارات الشركات (اضغط لرفع شعار كل شركة)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<label class="btn" style="cursor:pointer">${o.label}<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label>`).join('')}</div></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
   </form>
+  <div class="form-card"><h3 style="margin-top:0">🔔 إشعارات الجوال (Push)</h3>
+    <p class="settings-help">فعّلها من جوالك لتصلك إشعارات على الشاشة عند كل طلب جديد، إلى جانب تنبيه واتساب. على الآيفون: أضف الموقع إلى الشاشة الرئيسية من سفاري أولاً، ثم افتحه من الأيقونة وادخل لوحة التحكم واضغط الزر واسمح بالإشعارات.</p>
+    <button class="btn primary" type="button" data-action="enable-push">تفعيل إشعارات الجوال</button>
+    <p class="settings-help" id="pushStatus"></p></div>
   <form id="greenApiNotificationsForm" class="form-card" autocomplete="off">
     <h3 style="margin-top:0">تنبيهات واتساب للطلبات الجديدة عبر Green API</h3>
     <p class="settings-help">اربط رقم واتساب أولاً داخل Green API بمسح رمز QR من هاتفك، ثم انسخ بيانات الـinstance من لوحة Green API إلى الحقول التالية. عند حفظها تُخزّن في Supabase Vault فقط، ولن يظهر التوكن بعد الحفظ. ستصلك رسالة عند إنشاء طلب شراء أو طلب فحص تغطية جديد.</p>
@@ -1631,6 +1635,25 @@ function adminSettingsHtml(settings) {
     <p class="settings-help">لتجربة الإرسال والاستقبال من الرقم نفسه، أدخل رقم واتساب المرتبط بـGreen API نفسه في حقل الاستقبال. لا تشارك التوكن مع أي شخص.</p>
     <button class="btn primary" type="submit" style="margin-top:14px">حفظ وتفعيل تنبيهات Green API</button>
   </form></div>`;
+}
+
+function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+async function enablePushNotifications(){
+  const status=document.getElementById('pushStatus');
+  const say=m=>{if(status)status.textContent=m;toast(m)};
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){say('هذا المتصفح لا يدعم إشعارات Push. على الآيفون أضف الموقع للشاشة الرئيسية وافتحه من الأيقونة.');return}
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){say('لم يتم السماح بالإشعارات. فعّلها من إعدادات الجوال ثم حاول مرة أخرى.');return}
+    const reg=await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const key=(window.WASLAH_SUPABASE||{}).vapidPublicKey;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
+    const j=sub.toJSON();
+    await sbFetch(rest('push_subscriptions','on_conflict=endpoint'),{method:'POST',auth:true,prefer:'return=minimal,resolution=merge-duplicates',body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_agent:navigator.userAgent}});
+    say('✅ تم تفعيل إشعارات الجوال على هذا الجهاز');
+  }catch(e){say('تعذر تفعيل الإشعارات: '+(e.message||e))}
 }
 
 function render() {
@@ -2764,7 +2787,7 @@ document.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   const id = target.dataset.id ? Number(target.dataset.id) : null;
 
-  if (action === 'theme-toggle') {
+  if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'theme-toggle') {
     applyTheme(currentTheme()==='dark'?'light':'dark');
     render();
   } else if (action === 'customer-admin') {
