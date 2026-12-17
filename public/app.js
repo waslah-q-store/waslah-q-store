@@ -1622,7 +1622,16 @@ function adminSettingsHtml(settings) {
   <div class="form-card"><h3 style="margin-top:0">🔔 إشعارات الجوال (Push)</h3>
     <p class="settings-help">فعّلها من جوالك لتصلك إشعارات على الشاشة عند كل طلب جديد، إلى جانب تنبيه واتساب. على الآيفون: أضف الموقع إلى الشاشة الرئيسية من سفاري أولاً، ثم افتحه من الأيقونة وادخل لوحة التحكم واضغط الزر واسمح بالإشعارات.</p>
     <button class="btn primary" type="button" data-action="enable-push">تفعيل إشعارات الجوال</button>
-    <p class="settings-help" id="pushStatus"></p></div>
+    <p class="settings-help" id="pushStatus"></p>
+    <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0">
+    <h4 style="margin:0 0 8px">📣 إرسال إشعار</h4>
+    <p class="settings-help">أرسل إشعاراً لكل الأجهزة المشتركة في إشعارات المتجر. عدد الأجهزة المشتركة: <strong id="pushCount">…</strong></p>
+    <div class="form-grid">
+      <div class="field full"><label for="pushTitle">عنوان الإشعار</label><input class="input" id="pushTitle" maxlength="80" placeholder="مثال: عرض جديد في متجر وصلة Q"></div>
+      <div class="field full"><label for="pushBody">نص الإشعار</label><textarea class="input" id="pushBody" maxlength="240" rows="3" placeholder="اكتب نص الإشعار هنا..."></textarea></div>
+    </div>
+    <button class="btn primary" type="button" data-action="send-push" style="margin-top:12px">إرسال الإشعار الآن</button>
+    <p class="settings-help" id="pushSendStatus"></p></div>
   <form id="greenApiNotificationsForm" class="form-card" autocomplete="off">
     <h3 style="margin-top:0">تنبيهات واتساب للطلبات الجديدة عبر Green API</h3>
     <p class="settings-help">اربط رقم واتساب أولاً داخل Green API بمسح رمز QR من هاتفك، ثم انسخ بيانات الـinstance من لوحة Green API إلى الحقول التالية. عند حفظها تُخزّن في Supabase Vault فقط، ولن يظهر التوكن بعد الحفظ. ستصلك رسالة عند إنشاء طلب شراء أو طلب فحص تغطية جديد.</p>
@@ -1654,6 +1663,30 @@ async function enablePushNotifications(){
     await sbFetch(rest('push_subscriptions','on_conflict=endpoint'),{method:'POST',auth:true,prefer:'return=minimal,resolution=merge-duplicates',body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_agent:navigator.userAgent}});
     say('✅ تم تفعيل إشعارات الجوال على هذا الجهاز');
   }catch(e){say('تعذر تفعيل الإشعارات: '+(e.message||e))}
+}
+
+async function refreshPushCount(){
+  const el=document.getElementById('pushCount'); if(!el) return;
+  try{ const rows=await sbFetch(rest('push_subscriptions','select=id'),{auth:true}); el.textContent=Array.isArray(rows)?rows.length:0; }
+  catch{ el.textContent='غير معروف'; }
+}
+async function sendPushNotification(){
+  const status=document.getElementById('pushSendStatus');
+  const say=m=>{if(status)status.textContent=m;toast(m)};
+  const title=(document.getElementById('pushTitle')||{}).value?.trim()||'';
+  const body=(document.getElementById('pushBody')||{}).value?.trim()||'';
+  if(!title||!body){say('اكتب عنوان الإشعار ونصه أولاً');return}
+  if(!state.session||!state.session.access_token){say('سجّل دخول الإدارة أولاً');return}
+  try{
+    say('جارٍ إرسال الإشعار...');
+    await ensureFreshSession();
+    const res=await fetch(`${SUPABASE_URL}/functions/v1/push-notify`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${state.session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({manual:true,title,body,url:'/'})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||`تعذر الإرسال (${res.status})`);
+    if(!data.total){say('لا توجد أجهزة مشتركة في الإشعارات بعد. فعّل الإشعارات من جوالك أولاً.');return}
+    say(`✅ تم إرسال الإشعار إلى ${data.sent} من ${data.total} جهاز`);
+    refreshPushCount();
+  }catch(e){say('تعذر إرسال الإشعار: '+(e.message||e))}
 }
 
 function render() {
@@ -1697,6 +1730,7 @@ function formDataObject(form) {
 }
 
 function bindForms() {
+  if(document.getElementById('pushCount')) refreshPushCount();
   const rf=document.getElementById('reviewForm'); if(rf) rf.addEventListener('submit',async e=>{e.preventDefault();if(!localStorage.getItem('waslahRegistered')||localStorage.getItem('waslahRegistered')==='guest'){state.forceRegister=true;state.welcomeClosed=false;toast('سجّل أولاً لإضافة تقييم');render();return;}const d=new FormData(rf);try{await sbFetch('/rest/v1/reviews',{method:'POST',body:{product_id:Number(rf.dataset.product),customer_name:localStorage.getItem('waslahCustomerName')||'عميل وصلة Q',rating:Number(d.get('rating')),comment:String(d.get('comment')||'').trim()}});toast('شكراً، تم نشر تقييمك ✅');await refreshStore();render();}catch(err){toast('تعذر نشر التقييم، حاول مرة أخرى');}});
   document.querySelectorAll('[data-logo-company]').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{toast('جاري رفع صورة القسم...');const bmp=await createImageBitmap(f);const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);const logos={...((state.settings&&state.settings.companyLogos)||{}),[inp.dataset.logoCompany]:url};await sbFetch('/rest/v1/settings?id=eq.1',{method:'PATCH',auth:true,body:{company_logos:logos}});state.settings.companyLogos=logos;if(state.dashboard&&state.dashboard.settings)state.dashboard.settings.companyLogos=logos;toast('تم حفظ صورة القسم ✅');render();}catch(e){toast('تعذر الرفع: '+(e.message||e));}}));
   const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
@@ -2787,7 +2821,7 @@ document.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   const id = target.dataset.id ? Number(target.dataset.id) : null;
 
-  if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'theme-toggle') {
+  if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'send-push') { await sendPushNotification(); } else if (action === 'theme-toggle') {
     applyTheme(currentTheme()==='dark'?'light':'dark');
     render();
   } else if (action === 'customer-admin') {
