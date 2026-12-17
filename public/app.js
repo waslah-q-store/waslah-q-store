@@ -927,8 +927,9 @@ function filteredProducts() {
 
 function companiesHtml(){
  const ops=OPERATORS.filter(o=>o.value!=='all'); const logos=(state.settings&&state.settings.companyLogos)||{};
- return `<section class="section"><div class="section-head"><div><h2>الأقسام</h2><p class="sub">اختر الشركة لعرض عروضها</p></div></div>
- <div style="display:flex;gap:14px;overflow-x:auto;padding:6px 2px">${ops.map(o=>`<button data-action="open-company" data-company="${o.value}" style="flex:0 0 auto;background:none;border:0;cursor:pointer;text-align:center;color:inherit"><span style="display:flex;width:72px;height:72px;border-radius:50%;align-items:center;justify-content:center;background:#141419;border:1px solid #26262e;overflow:hidden;font-weight:950;font-size:15px;color:#fff">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${o.label}" style="width:100%;height:100%;object-fit:cover">`:o.label}</span><span style="display:block;margin-top:6px;font-weight:800;font-size:13px">${o.label}</span></button>`).join('')}</div></section>`;
+ const styles={STC:'linear-gradient(145deg,#7b2ff7,#4a00e0)',Mobily:'linear-gradient(145deg,#00c6ff,#0072ff)',Zain:'linear-gradient(145deg,#a8e063,#11998e)',Salam:'linear-gradient(145deg,#11998e,#38ef7d)',Netflix:'linear-gradient(145deg,#000,#434343)',Shahid:'linear-gradient(145deg,#0f2027,#2c5364)'};
+ const names={STC:'stc',Mobily:'موبايلي',Zain:'zain',Salam:'salam',Netflix:'N',Shahid:'شاهد'};
+ return `<section class="section"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${ops.map(o=>`<button data-action="open-company" data-company="${o.value}" style="border:0;cursor:pointer;border-radius:24px;aspect-ratio:4/4.6;background:${styles[o.value]};color:${o.value==='Netflix'?'#e50914':'#fff'};font-size:${o.value==='Netflix'?'84px':'34px'};font-weight:950;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${o.label}" style="width:100%;height:100%;object-fit:cover">`:names[o.value]}</button>`).join('')}</div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
@@ -946,15 +947,12 @@ function homeHtml() {
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
 
-    ${state.offers.length ? `<section class="section">
-      <div class="section-head"><div><h2>العروض المفعّلة</h2><p class="sub">اضغط على أي عرض لعرض تفاصيله</p></div></div>
-      <div class="grid">${state.offers.map(offerCard).join('')}</div>
-    </section>` : ''}
+    
 
     ${companiesHtml()}
     <section class="section">
       <div class="offers-ticker"><div class="ticker-track">${state.settings.tickerText?`<span>${esc(state.settings.tickerText)}</span><span>${esc(state.settings.tickerText)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')}</div></div>
-      <div id="productGrid">${products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد منتجات مطابقة حالياً.</div>'}</div>
+      
     </section>
 
     <section class="section">
