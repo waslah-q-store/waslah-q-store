@@ -1279,3 +1279,15 @@ html[data-theme="dark"] .bottom-nav{border-top:1px solid #26262e!important;box-s
 
 /* Offers ticker: thin announcement strip directly under the top header, full width */
 .offers-ticker.top-ticker{border-radius:0;margin:0;padding:7px 0;font-size:calc(13px * var(--font-scale));line-height:1.5}
+
+/* Decorative diagonal ribbon on company section tiles */
+.company-tile{isolation:isolate}
+.tile-ribbon{position:absolute;top:20px;right:-42px;width:150px;padding:6px 0;transform:rotate(45deg);text-align:center;font-size:calc(13px * var(--font-scale,1));font-weight:900;line-height:1.4;letter-spacing:.2px;color:#fff;background:linear-gradient(90deg,#b8860b,#f2c94c 50%,#b8860b);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.18);text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none;z-index:2}
+.company-tile[data-company="STC"] .tile-ribbon{background:linear-gradient(90deg,#3b0a6d,#8b3dff 50%,#3b0a6d)}
+.company-tile[data-company="Mobily"] .tile-ribbon{background:linear-gradient(90deg,#003a8c,#00a3ff 50%,#003a8c)}
+.company-tile[data-company="Zain"] .tile-ribbon{background:linear-gradient(90deg,#5b1a8a,#d63384 50%,#5b1a8a)}
+.company-tile[data-company="Salam"] .tile-ribbon{background:linear-gradient(90deg,#045c3a,#12b76a 50%,#045c3a)}
+.company-tile[data-company="Netflix"] .tile-ribbon{background:linear-gradient(90deg,#7a0a12,#e50914 50%,#7a0a12)}
+.company-tile[data-company="Shahid"] .tile-ribbon{background:linear-gradient(90deg,#0b2a5b,#2f80ed 50%,#0b2a5b)}
+html[data-theme="dark"] .tile-ribbon{box-shadow:0 6px 18px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(0,0,0,.35)}
+@media(max-width:430px){.tile-ribbon{top:17px;right:-44px;width:142px;padding:5px 0}}
