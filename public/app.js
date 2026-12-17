@@ -651,17 +651,28 @@ function startBannerAutoplay() {
 }
 
 function bottomNavHtml() {
-  const item = (view, icon, label, extra = '') => `
-    <button class="nav-btn ${state.view === view ? 'active' : ''} ${extra}" data-action="nav" data-view="${view}">
-      <span class="nav-icon">${icon}</span><span>${label}</span>
+  const svg = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const icons = {
+    cart: svg('<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/>'),
+    offers: svg('<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5z"/><path d="M15.5 8.5 8.5 15.5"/><circle cx="9" cy="9" r=".6" fill="currentColor"/><circle cx="15" cy="15" r=".6" fill="currentColor"/>'),
+    orders: svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="M9 11h6M9 15h6"/>'),
+    account: svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/>'),
+    home: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 21 11h-2.6v9.2h-4.8v-5.6h-3.2v5.6H5.6V11H3z"/></svg>'
+  };
+  const item = (view, icon, label) => `
+    <button class="nav-btn ${state.view === view ? 'active' : ''}" data-action="nav" data-view="${view}">
+      <span class="nav-icon">${icon}</span><span class="nav-label">${label}</span>
       ${view === 'cart' && cartCount() ? `<span class="cart-count">${cartCount()}</span>` : ''}
     </button>`;
   return `<nav class="bottom-nav" aria-label="التنقل الرئيسي">
-    ${item('offers', '٪', 'العروض')}
-    ${item('cart', '🛒', 'السلة')}
-    ${item('home', '🏠', 'الرئيسية', 'home')}
-    ${item('search', '⌕', 'بحث')}
-    <button class="nav-btn" data-action="account-menu"><span class="nav-icon">👤</span><span>حسابي</span></button>
+    ${item('cart', icons.cart, 'السلة')}
+    ${item('offers', icons.offers, 'العروض')}
+    <button class="nav-btn home ${state.view === 'home' ? 'active' : ''}" data-action="nav" data-view="home">
+      <span class="home-circle"><span class="nav-icon">${icons.home}</span></span>
+      <span class="nav-label">الرئيسية</span><span class="home-line"></span>
+    </button>
+    ${item('myorders', icons.orders, 'طلباتي')}
+    <button class="nav-btn ${state.view === 'account' ? 'active' : ''}" data-action="account-menu"><span class="nav-icon">${icons.account}</span><span class="nav-label">حسابي</span></button>
   </nav>`;
 }
 
