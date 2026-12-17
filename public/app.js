@@ -699,7 +699,7 @@ function accountDrawerHtml(){
   <button class="drawer-item" data-action="nav" data-view="account">👤 حسابي</button>
   <button class="drawer-item" data-action="nav" data-view="myorders">📦 طلباتي</button>
   <button class="drawer-item" data-action="nav" data-view="cart">🛒 سلة الطلبات ${cartCount()?`(${cartCount()})`:''}</button>
-  <div class="drawer-item" style="cursor:default">🎨 الثيمات<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${[['green','أخضر','#0a9d6c'],['blue','أزرق','#1b6ac9'],['purple','بنفسجي','#7c3aed'],['orange','برتقالي','#ea580c'],['pink','وردي','#db2777']].map(t=>`<button data-action="set-theme-color" data-theme="${t[0]}" title="${t[1]}" style="width:38px;height:38px;border-radius:50%;background:${t[2]};border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer"></button>`).join('')}</div></div>
+  <div class="drawer-item" style="cursor:default">🎨 الثيمات<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${[['green','أخضر','#0a9d6c'],['blue','أزرق','#1b6ac9'],['purple','بنفسجي','#7c3aed'],['orange','برتقالي','#ea580c']].map(t=>`<button data-action="set-theme-color" data-theme="${t[0]}" title="${t[1]}" style="width:38px;height:38px;border-radius:50%;background:${t[2]};border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer"></button>`).join('')}</div></div>
   <button class="drawer-item" data-action="nav" data-view="home">⌂ الرئيسية</button>
   <button class="drawer-item" data-action="nav" data-view="account">🔒 سياسة الخصوصية</button>
   ${wa?`<a class="drawer-item" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 تواصل واتساب</a>`:''}
