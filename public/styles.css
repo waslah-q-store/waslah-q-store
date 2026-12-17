@@ -1244,8 +1244,6 @@ html[data-theme="dark"] .price,html[data-theme="dark"] [class*="price"]{color:#f
 html[data-theme="dark"] .btn.order-glass{background:transparent!important;color:#ff4d4d!important;border:1.5px solid #ff4d4d!important;border-radius:16px!important;box-shadow:none!important}
 html[data-theme="dark"] .offers-ticker{background:#141419!important;color:#fff!important;border:1px solid #26262e}
 html[data-theme="dark"] .bottom-nav{background:rgba(10,10,13,.96)!important;border-color:#26262e!important}
-html[data-theme="dark"] .nav-btn.home{background:linear-gradient(145deg,#ff4d4d,#c62828)!important}
-html[data-theme="dark"] .bottom-nav .active{color:#ff4d4d!important}
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#0b0b0f!important;color:#fff!important;border-color:#2c2c35!important}
 html[data-theme="dark"] .chip,html[data-theme="dark"] .pill,html[data-theme="dark"] .btn:not(.primary){background:#141419!important;color:#fff!important;border-color:#2c2c35!important}
 html[data-theme="dark"] .chip.active,html[data-theme="dark"] .step-num{background:#c62828!important;color:#fff!important}
@@ -1309,6 +1307,8 @@ html[data-theme="dark"] .bottom-nav{background:rgba(10,10,13,.97)!important}
 html[data-theme="dark"] .bottom-nav .nav-btn{color:#e8e8ee!important}
 html[data-theme="dark"] .bottom-nav .nav-btn.active,html[data-theme="dark"] .bottom-nav .nav-btn.home{color:#19c37d!important}
 html[data-theme="dark"] .bottom-nav .home-circle{border-color:#0a0a0d;background:linear-gradient(145deg,#19c37d,#0a9d6c 60%,#067a54)!important}
+/* No colored rectangle behind any bottom-nav button (home/active), light or dark */
+html .bottom-nav .nav-btn,html .bottom-nav .nav-btn.home,html .bottom-nav .nav-btn.active{background:transparent!important;box-shadow:none!important}
 
 /* ===== Reference-style storefront (white header, search, green banner, circle categories, product cards) ===== */
 body{background:#f7f8f7}
