@@ -1196,12 +1196,17 @@ function adminLoginHtml() {
     </div>`;
 }
 
+function adminSectionsHtml(db){
+ const logos=(db.settings&&db.settings.companyLogos)||{};
+ return `<div class="form-card"><h3 style="margin-top:0">الأقسام</h3><p class="sub">اضغط على أي قسم لرفع أو تغيير صورته، وستظهر في واجهة المتجر مباشرة.</p>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<label style="cursor:pointer;border-radius:22px;overflow:hidden;background:#141419;border:1px solid #26262e;color:#fff;text-align:center;padding-bottom:12px">${logos[o.value]?`<img src="${esc(logos[o.value])}" style="width:100%;aspect-ratio:4/4.6;object-fit:cover;display:block">`:`<span style="display:flex;aspect-ratio:4/4.6;align-items:center;justify-content:center;font-size:30px;font-weight:950">${o.label}</span>`}<strong style="display:block;margin-top:10px">${o.label}</strong><span class="btn primary" style="margin-top:8px">تغيير الصورة</span><input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label>`).join('')}</div></div>`;
+}
 function adminHtml() {
   if (state.authFlow === 'password-setup') return passwordSetupHtml();
   if (!state.adminAuthenticated) return adminLoginHtml();
   const db = state.dashboard || { products: [], offers: [], banners: [], requests: [], devices: [], settings: state.settings };
   const tabs = [
-    ['overview', 'نظرة عامة'], ['products', 'العروض والمنتجات'], ['offers', 'تعديل عروض الموقع'], ['banners', 'صور العروض'], ['devices', 'الأجهزة'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
+    ['overview', 'نظرة عامة'], ['products', 'العروض والمنتجات'], ['offers', 'تعديل عروض الموقع'], ['banners', 'صور العروض'], ['sections', 'الأقسام'], ['devices', 'الأجهزة'], ['requests', 'الطلبات'], ['settings', 'الإعدادات']
   ];
   let body = '';
   if (state.adminTab === 'overview') body = adminOverviewHtml(db);
@@ -1210,6 +1215,7 @@ function adminHtml() {
   if (state.adminTab === 'banners') body = adminBannersHtml(db);
   if (state.adminTab === 'devices') body = adminDevicesHtml(db);
   if (state.adminTab === 'requests') body = adminRequestsHtml(db);
+  if (state.adminTab === 'sections') body = adminSectionsHtml(db);
   if (state.adminTab === 'settings') body = adminSettingsHtml(db.settings);
   return `${modeNoteHtml()}
     <section class="section" style="margin-top:4px">
