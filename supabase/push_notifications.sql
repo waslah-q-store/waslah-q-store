@@ -7,6 +7,7 @@ create table if not exists public.push_subscriptions (
   p256dh text not null,
   auth text not null,
   user_agent text,
+  audience text not null default 'admin' check (audience in ('admin','customer')),
   created_at timestamptz not null default now()
 );
 alter table public.push_subscriptions enable row level security;
@@ -39,3 +40,5 @@ drop trigger if exists requests_push_notify on public.requests;
 create trigger requests_push_notify after insert on public.requests
   for each row execute function public.notify_push_new_request();
 notify pgrst, 'reload schema';
+
+-- لإشعارات العملاء والعروض الجديدة شغّل أيضاً supabase/push_customers.sql

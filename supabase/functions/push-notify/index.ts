@@ -1,6 +1,7 @@
 // إرسال إشعارات Push لمتجر وصلة Q
-// 1) تلقائي عند طلب جديد: يتحقق من سر x-push-secret (من Vault عبر trigger).
-// 2) يدوي من لوحة التحكم: يتحقق من جلسة إدارة Supabase ودالة is_admin().
+// 1) طلب جديد (سر x-push-secret): للإدارة فقط، لا يصل للعملاء أبداً.
+// 2) منتج/عرض جديد منشور (نفس السر): للعملاء المشتركين فقط.
+// 3) يدوي من لوحة التحكم (جلسة إدارة + is_admin): للعملاء والإدارة معاً.
 // الأسرار من Supabase Edge Function secrets فقط، لا تظهر في الواجهة.
 import webpush from "npm:web-push@3.6.7";
 
@@ -56,6 +57,8 @@ Deno.serve(async (req) => {
   let title: string;
   let body: string;
   let url: string;
+  // الجمهور: admin = الإدارة فقط، customer = العملاء فقط، all = الجميع
+  let audience: "admin" | "customer" | "all" = "admin";
 
   if (manual) {
     // إرسال يدوي من لوحة التحكم — إدارة فقط
@@ -69,6 +72,21 @@ Deno.serve(async (req) => {
     if (!title || !body) {
       return json({ error: "اكتب عنوان الإشعار ونصه أولاً" }, 400);
     }
+    audience = "all";
+  } else if (payload?.kind === "new_offer") {
+    // عرض/منتج جديد نُشر من اللوحة — للعملاء المشتركين فقط
+    if (req.headers.get("x-push-secret") !== Deno.env.get("PUSH_WEBHOOK_SECRET")) {
+      return json({ error: "unauthorized" }, 401);
+    }
+    const r = payload.record || {};
+    const name = String(r.name || r.title || "عرض جديد").slice(0, 120);
+    const price = Number(r.price);
+    title = "عرض جديد في متجر وصلة Q 🎉";
+    body = Number.isFinite(price) && price > 0
+      ? `${name} — ${price} ر.س`
+      : name;
+    url = r.name ? `/#product-${r.id}` : `/#offer-${r.id}`;
+    audience = "customer";
   } else {
     // إشعار طلب جديد من قاعدة البيانات
     if (req.headers.get("x-push-secret") !== Deno.env.get("PUSH_WEBHOOK_SECRET")) {
@@ -81,14 +99,23 @@ Deno.serve(async (req) => {
     url = "/#waslah-control";
   }
 
+  const filter = audience === "all"
+    ? ""
+    : audience === "customer"
+    ? "&audience=eq.customer"
+    : "&audience=neq.customer";
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/push_subscriptions?select=*`,
+    `${SUPABASE_URL}/rest/v1/push_subscriptions?select=*${filter}`,
     { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
   );
   const subs = await res.json();
   const list = Array.isArray(subs) ? subs : [];
   let sent = 0;
   let failed = 0;
+  const byAudience = {
+    customers: { sent: 0, total: list.filter((x: any) => x.audience === "customer").length },
+    admins: { sent: 0, total: list.filter((x: any) => x.audience !== "customer").length },
+  };
   for (const s of list) {
     try {
       await webpush.sendNotification(
@@ -96,6 +123,8 @@ Deno.serve(async (req) => {
         JSON.stringify({ title, body, url }),
       );
       sent++;
+      if (s.audience === "customer") byAudience.customers.sent++;
+      else byAudience.admins.sent++;
     } catch (e) {
       failed++;
       const code = (e as { statusCode?: number }).statusCode;
@@ -115,5 +144,5 @@ Deno.serve(async (req) => {
       }
     }
   }
-  return json({ sent, failed, total: list.length });
+  return json({ sent, failed, total: list.length, audience, ...byAudience });
 });

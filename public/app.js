@@ -687,6 +687,7 @@ function accountHtml() {
   ${state.cart.length ? '<button class="btn primary" data-action="nav" data-view="cart" style="width:100%;margin-top:10px">إتمام الطلب من السلة</button>' : ''}
   <h3 style="margin-top:22px">طلباتي</h3>
   ${orders.length ? orders.map(o=>`<article class="request-row"><div><strong>${esc(o.productName||o.type||'طلب')}</strong><div class="stock">${esc(o.date||'')} · ${esc(o.city||'')} ${esc(o.district||'')}</div></div><span class="pill">${o.total?money(o.total):''} ${esc(REQUEST_STATUSES[o.status]||'قيد المتابعة')}</span></article>`).join('') : '<div class="empty">لا توجد طلبات سابقة على هذا الجهاز بعد. عند إرسال طلب سيظهر هنا.</div>'}
+  ${customerPushHtml()}
   <h3 style="margin-top:22px">سياسة الخصوصية</h3>
   <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>طلباتك الظاهرة هنا محفوظة على جهازك، وبيانات الطلب لدى المتجر محمية ولا يطّلع عليها إلا إدارة المتجر.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
   </section>`;
@@ -977,6 +978,7 @@ function homeHtml() {
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
     ${companiesHtml()}
+    ${(localStorage.getItem('waslahRegistered')&&localStorage.getItem('waslahRegistered')!=='guest'&&localStorage.getItem('waslahCustomerPush')!=='1')?customerPushHtml():''}
     ${featured.length ? `<section class="section ref-featured">
       <div class="section-head ref-section-head"><h2>عروض مميزة</h2><button class="view-all" data-action="nav" data-view="offers">عرض الكل ‹</button></div>
       <div class="grid ref-grid">${featured.map(productCard).join('')}</div>
@@ -1625,7 +1627,7 @@ function adminSettingsHtml(settings) {
     <p class="settings-help" id="pushStatus"></p>
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0">
     <h4 style="margin:0 0 8px">📣 إرسال إشعار</h4>
-    <p class="settings-help">أرسل إشعاراً لكل الأجهزة المشتركة في إشعارات المتجر. عدد الأجهزة المشتركة: <strong id="pushCount">…</strong></p>
+    <p class="settings-help">أرسل إشعاراً لكل العملاء المشتركين في إشعارات العروض (ويصلك أنت أيضاً). أجهزة العملاء: <strong id="pushCustomerCount">…</strong> · أجهزة الإدارة: <strong id="pushAdminCount">…</strong></p><p class="settings-help">عند نشر منتج أو عرض جديد يُرسل إشعار تلقائياً للعملاء المشتركين، وإشعار الطلب الجديد يصلك أنت فقط ولا يصل للعملاء.</p>
     <div class="form-grid">
       <div class="field full"><label for="pushTitle">عنوان الإشعار</label><input class="input" id="pushTitle" maxlength="80" placeholder="مثال: عرض جديد في متجر وصلة Q"></div>
       <div class="field full"><label for="pushBody">نص الإشعار</label><textarea class="input" id="pushBody" maxlength="240" rows="3" placeholder="اكتب نص الإشعار هنا..."></textarea></div>
@@ -1660,15 +1662,48 @@ async function enablePushNotifications(){
     let sub=await reg.pushManager.getSubscription();
     if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
     const j=sub.toJSON();
-    await sbFetch(rest('push_subscriptions','on_conflict=endpoint'),{method:'POST',auth:true,prefer:'return=minimal,resolution=merge-duplicates',body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_agent:navigator.userAgent}});
+    await sbFetch(rest('push_subscriptions','on_conflict=endpoint'),{method:'POST',auth:true,prefer:'return=minimal,resolution=merge-duplicates',body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_agent:navigator.userAgent,audience:'admin'}});
     say('✅ تم تفعيل إشعارات الجوال على هذا الجهاز');
   }catch(e){say('تعذر تفعيل الإشعارات: '+(e.message||e))}
 }
 
 async function refreshPushCount(){
-  const el=document.getElementById('pushCount'); if(!el) return;
-  try{ const rows=await sbFetch(rest('push_subscriptions','select=id'),{auth:true}); el.textContent=Array.isArray(rows)?rows.length:0; }
-  catch{ el.textContent='غير معروف'; }
+  const cEl=document.getElementById('pushCustomerCount'); const aEl=document.getElementById('pushAdminCount');
+  if(!cEl&&!aEl) return;
+  try{ const rows=await sbFetch(rest('push_subscriptions','select=audience'),{auth:true});
+    const list=Array.isArray(rows)?rows:[];
+    if(cEl)cEl.textContent=list.filter(r=>r.audience==='customer').length;
+    if(aEl)aEl.textContent=list.filter(r=>r.audience!=='customer').length;
+  }catch{ if(cEl)cEl.textContent='غير معروف'; if(aEl)aEl.textContent='غير معروف'; }
+}
+function customerPushHtml(){
+  const enabled=localStorage.getItem('waslahCustomerPush')==='1';
+  return `<section class="section"><div class="detail-box" style="text-align:center">
+    <h3 style="margin:0 0 8px">🔔 إشعارات العروض الجديدة</h3>
+    <p class="sub" style="margin:0 0 12px">${enabled?'إشعارات العروض مفعّلة على هذا الجهاز، وسيصلك إشعار عند إضافة عرض جديد.':'فعّل الإشعارات مرة واحدة ليصلك إشعار على جوالك عند إضافة عرض جديد في متجر وصلة Q. على الآيفون أضف الموقع إلى الشاشة الرئيسية من سفاري أولاً ثم افتحه من الأيقونة.'}</p>
+    <button class="btn primary" type="button" data-action="enable-customer-push">${enabled?'إعادة تفعيل إشعارات العروض':'تفعيل إشعارات العروض'}</button>
+    <p class="settings-help" id="customerPushStatus"></p></div></section>`;
+}
+async function enableCustomerPush(){
+  const status=document.getElementById('customerPushStatus');
+  const say=m=>{if(status)status.textContent=m;toast(m)};
+  const reg0=localStorage.getItem('waslahRegistered');
+  if(!reg0||reg0==='guest'){state.forceRegister=true;state.welcomeClosed=false;toast('سجّل أولاً برقم هاتفك أو بريدك الإلكتروني لتفعيل إشعارات العروض');render();return}
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){say('هذا المتصفح لا يدعم الإشعارات. على الآيفون أضف الموقع إلى الشاشة الرئيسية من سفاري وافتحه من الأيقونة ثم فعّل الإشعارات.');return}
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){say('لم يتم السماح بالإشعارات. فعّلها من إعدادات الجوال ثم حاول مرة أخرى.');return}
+    const reg=await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const key=(window.WASLAH_SUPABASE||{}).vapidPublicKey;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
+    const j=sub.toJSON();
+    await sbFetch('/rest/v1/rpc/subscribe_customer_push',{method:'POST',body:{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_user_agent:navigator.userAgent}});
+    localStorage.setItem('waslahCustomerPush','1');
+    say('✅ تم تفعيل إشعارات العروض على جوالك');
+    render();
+  }catch(e){say('تعذر تفعيل إشعارات العروض: '+(e.message||e))}
 }
 async function sendPushNotification(){
   const status=document.getElementById('pushSendStatus');
@@ -1683,8 +1718,8 @@ async function sendPushNotification(){
     const res=await fetch(`${SUPABASE_URL}/functions/v1/push-notify`,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${state.session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({manual:true,title,body,url:'/'})});
     const data=await res.json().catch(()=>({}));
     if(!res.ok) throw new Error(data.error||`تعذر الإرسال (${res.status})`);
-    if(!data.total){say('لا توجد أجهزة مشتركة في الإشعارات بعد. فعّل الإشعارات من جوالك أولاً.');return}
-    say(`✅ تم إرسال الإشعار إلى ${data.sent} من ${data.total} جهاز`);
+    if(!data.total){say('لا توجد أجهزة مشتركة بعد. يحتاج العميل تفعيل إشعارات العروض مرة واحدة من جواله.');return}
+    say(`✅ تم إرسال الإشعار إلى ${data.sent} من ${data.total} جهاز${data.customers?` (عملاء: ${data.customers.sent}/${data.customers.total} · إدارة: ${data.admins?data.admins.sent:0}/${data.admins?data.admins.total:0})`:''}`);
     refreshPushCount();
   }catch(e){say('تعذر إرسال الإشعار: '+(e.message||e))}
 }
@@ -1730,7 +1765,7 @@ function formDataObject(form) {
 }
 
 function bindForms() {
-  if(document.getElementById('pushCount')) refreshPushCount();
+  if(document.getElementById('pushCustomerCount')) refreshPushCount();
   const rf=document.getElementById('reviewForm'); if(rf) rf.addEventListener('submit',async e=>{e.preventDefault();if(!localStorage.getItem('waslahRegistered')||localStorage.getItem('waslahRegistered')==='guest'){state.forceRegister=true;state.welcomeClosed=false;toast('سجّل أولاً لإضافة تقييم');render();return;}const d=new FormData(rf);try{await sbFetch('/rest/v1/reviews',{method:'POST',body:{product_id:Number(rf.dataset.product),customer_name:localStorage.getItem('waslahCustomerName')||'عميل وصلة Q',rating:Number(d.get('rating')),comment:String(d.get('comment')||'').trim()}});toast('شكراً، تم نشر تقييمك ✅');await refreshStore();render();}catch(err){toast('تعذر نشر التقييم، حاول مرة أخرى');}});
   document.querySelectorAll('[data-logo-company]').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{toast('جاري رفع صورة القسم...');const bmp=await createImageBitmap(f);const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);const logos={...((state.settings&&state.settings.companyLogos)||{}),[inp.dataset.logoCompany]:url};await sbFetch('/rest/v1/settings?id=eq.1',{method:'PATCH',auth:true,body:{company_logos:logos}});state.settings.companyLogos=logos;if(state.dashboard&&state.dashboard.settings)state.dashboard.settings.companyLogos=logos;toast('تم حفظ صورة القسم ✅');render();}catch(e){toast('تعذر الرفع: '+(e.message||e));}}));
   const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);localStorage.setItem('waslahCustomerName',d.get('wname'));try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
@@ -2821,7 +2856,7 @@ document.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   const id = target.dataset.id ? Number(target.dataset.id) : null;
 
-  if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'send-push') { await sendPushNotification(); } else if (action === 'theme-toggle') {
+  if (action === 'enable-push') { await enablePushNotifications(); } else if (action === 'enable-customer-push') { await enableCustomerPush(); } else if (action === 'send-push') { await sendPushNotification(); } else if (action === 'theme-toggle') {
     applyTheme(currentTheme()==='dark'?'light':'dark');
     render();
   } else if (action === 'customer-admin') {
