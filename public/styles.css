@@ -1407,3 +1407,17 @@ html[data-theme="dark"] .add-btn{background:transparent}
 
 /* Banner dots removed at owner request */
 .banner-dots,.banner-dot{display:none!important}
+
+/* Splash screen: logo with a ring completing in 4 seconds */
+.splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#fff;animation:splashOut .45s ease 4s forwards}
+html[data-theme="dark"] .splash{background:#050507}
+.splash-ring{position:relative;width:190px;height:190px;display:grid;place-items:center}
+.splash-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.splash-ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.splash-track{stroke:rgba(8,127,91,.15)}
+.splash-progress{stroke:#0aa06e;stroke-dasharray:565.5;stroke-dashoffset:565.5;animation:splashRing 4s linear forwards}
+.splash-ring img{width:128px;height:128px;border-radius:30px;object-fit:cover}
+.splash-name{font-size:26px;font-weight:800;color:#087f5b}
+html[data-theme="dark"] .splash-name{color:#fff}
+@keyframes splashRing{to{stroke-dashoffset:0}}
+@keyframes splashOut{to{opacity:0;visibility:hidden;pointer-events:none}}
