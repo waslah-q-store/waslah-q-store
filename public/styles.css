@@ -1392,3 +1392,12 @@ html[data-theme="dark"] .ref-wide-card{background:linear-gradient(120deg,#0d2b20
 html[data-theme="dark"] .ref-wide-text h3{color:#fff}
 html[data-theme="dark"] .ref-wide-text p{color:#b9b9c2}
 html[data-theme="dark"] .add-btn{background:transparent}
+
+/* Compact bottom navigation height */
+.bottom-nav{padding-top:4px!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+.bottom-nav .nav-btn{min-height:44px!important;gap:2px!important;padding-top:0!important;font-size:calc(10.5px * var(--font-scale,1))!important}
+.bottom-nav .nav-icon svg{width:22px;height:22px}
+.bottom-nav .home-circle{width:52px;height:52px;margin-top:-26px;border-width:4px;box-shadow:0 8px 18px rgba(8,127,91,.35)}
+.bottom-nav .home-circle .nav-icon svg{width:26px;height:26px}
+.bottom-nav .home-line{width:20px;height:3px;margin-top:0}
+.floating{bottom:calc(70px + env(safe-area-inset-bottom))!important}
