@@ -3079,7 +3079,7 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm')
       overlay.innerHTML = '<span class="ad-video-label">إعلان وصلة Q</span>' +
         '<button type="button" class="ad-video-skip" disabled>تخطي بعد 3</button>' +
         '<video playsinline muted autoplay preload="auto"></video>' +
-        '<button type="button" class="ad-video-sound">تشغيل الصوت 🔊</button>';
+        '<button type="button" class="ad-video-sound">المس الشاشة لتشغيل الصوت 🔊</button>';
       document.body.appendChild(overlay);
       const video = overlay.querySelector('video');
       const skip = overlay.querySelector('.ad-video-skip');
@@ -3096,10 +3096,20 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm')
         if (left <= 0) { clearInterval(tick); skip.disabled = false; skip.textContent = 'تخطي الإعلان ✕'; }
         else skip.textContent = 'تخطي بعد ' + left;
       }, 1000);
-      skip.addEventListener('click', close);
-      sound.addEventListener('click', () => {
+      skip.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+      const syncSoundLabel = () => { sound.textContent = video.muted ? 'تشغيل الصوت 🔊' : 'كتم الصوت 🔇'; };
+      // First tap anywhere on the ad turns sound on (autoplay with sound is blocked by browsers).
+      overlay.addEventListener('pointerdown', (e) => {
+        if (closed || !video.muted) return;
+        if (e.target === sound || e.target === skip) return;
+        video.muted = false;
+        syncSoundLabel();
+        video.play().catch(() => {});
+      });
+      sound.addEventListener('click', (e) => {
+        e.stopPropagation();
         video.muted = !video.muted;
-        sound.textContent = video.muted ? 'تشغيل الصوت 🔊' : 'كتم الصوت 🔇';
+        syncSoundLabel();
         if (!video.muted) video.play().catch(() => {});
       });
       video.play().catch(() => {});
