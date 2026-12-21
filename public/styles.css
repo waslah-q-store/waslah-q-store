@@ -1659,3 +1659,45 @@ html[data-color-theme="orange"] .offers-ticker.top-ticker{background:linear-grad
 html[data-color-theme="pink"] .offers-ticker.top-ticker{background:linear-gradient(90deg,#500724,#831843 35%,#db2777 70%,#500724)}
 html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important;border-top-color:rgba(255,77,77,.35);border-bottom-color:rgba(255,77,77,.35);color:#fff!important}
 html[data-theme="dark"] .ticker-pill{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,77,77,.1));border-color:rgba(255,255,255,.3)}
+
+/* Offers ticker 3D glass (owner request 2026-12-22): the strip and its
+   capsules get depth, layered shadows, a gloss sheen and a gentle tilt.
+   Visual only: layout widths, sequence, calm speed and the exact loop
+   are untouched. */
+.offers-ticker.top-ticker{
+  position:relative;
+  perspective:720px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),
+    linear-gradient(90deg,#052e22,#0a5c46 32%,#0b3b5c 68%,#052e22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.5),inset 0 14px 22px rgba(255,255,255,.1),inset 0 -16px 24px rgba(0,0,0,.38),0 10px 22px rgba(5,46,34,.3);
+}
+.offers-ticker.top-ticker::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.14) 45%,transparent 60%);
+}
+.offers-ticker.top-ticker .ticker-track,.offers-ticker.top-ticker .ticker-group{transform-style:preserve-3d}
+.ticker-pill{
+  position:relative;overflow:hidden;
+  transform:rotateX(9deg);
+  background:linear-gradient(165deg,rgba(255,255,255,.38),rgba(255,255,255,.1) 45%,rgba(0,0,0,.16) 100%);
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -9px 13px rgba(0,0,0,.32),inset 0 10px 14px rgba(255,255,255,.16),0 7px 14px rgba(0,0,0,.38),0 2px 4px rgba(0,0,0,.3);
+}
+.ticker-pill::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.06) 48%,transparent 55%);
+}
+.ticker-pill>*{position:relative;z-index:1}
+.ticker-dot{
+  background:radial-gradient(circle at 32% 28%,#fff 0%,var(--pill-accent) 46%,rgba(0,0,0,.45) 135%);
+  box-shadow:0 0 10px var(--pill-accent),0 2px 4px rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.35);
+}
+.ticker-price{text-shadow:0 0 10px color-mix(in srgb,var(--pill-accent) 65%,transparent),0 1px 2px rgba(0,0,0,.45)}
+html[data-color-theme="blue"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#082f5c,#0b4f8c 35%,#1b6ac9 70%,#082f5c)}
+html[data-color-theme="purple"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#2e1065,#4c1d95 35%,#7c3aed 70%,#2e1065)}
+html[data-color-theme="orange"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#571f04,#9a3412 35%,#ea580c 70%,#571f04)}
+html[data-color-theme="pink"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#500724,#831843 35%,#db2777 70%,#500724)}
+html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 42%,rgba(0,0,0,.5)),linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important}
+html[data-theme="dark"] .ticker-pill{background:linear-gradient(165deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 45%,rgba(255,77,77,.14) 100%);border-color:rgba(255,255,255,.42)}
+@media(prefers-reduced-motion:reduce){.ticker-pill{transform:none}}
