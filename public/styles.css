@@ -1596,3 +1596,25 @@ html[data-theme="dark"] .header-bell svg,html[data-theme="dark"] .bottom-nav .na
   .cat-circle,.header-bell,.city-chip,.ref-search-filter,.icon-btn,.add-btn,
   .floating a,.ai-chat-launcher,.bottom-nav .nav-icon{transition:none}
 }
+
+/* No copy on the customer storefront (owner request 2026-12-21): long-press
+   selects nothing and shows no copy/image callout on text, images or icons.
+   Fields stay editable and selectable; the dashboard (body.waslah-admin)
+   stays fully copyable for the owner's work. */
+body:not(.waslah-admin),
+body:not(.waslah-admin) *:not(input):not(textarea):not(select):not([contenteditable]){
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+body:not(.waslah-admin) img{
+  -webkit-user-drag:none;
+}
+body:not(.waslah-admin) input,
+body:not(.waslah-admin) textarea,
+body:not(.waslah-admin) select,
+body:not(.waslah-admin) [contenteditable]{
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+}

@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261221-splash3d1';
+const WASLAH_BUILD_VERSION = '20261221-nocopy1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -73,6 +73,30 @@ const WASLAH_BUILD_VERSION = '20261221-splash3d1';
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkForNewBuild();
+  });
+})();
+
+// No-copy on the customer storefront (owner request 2026-12-21): long-press
+// must not select text, open the copy callout or drag images. Form fields
+// stay fully editable/selectable (phone sign-in, order form, search, AI
+// chat, dashboard password) and the dashboard (#waslah-control, marked by
+// the waslah-admin body class in render) stays copyable for the owner's work.
+// Normal taps on buttons and links are untouched.
+(function waslahNoCopy() {
+  if (location.hash === '#waslah-control' && document.body) {
+    document.body.classList.add('waslah-admin');
+  }
+  const inEditable = (target) => Boolean(
+    target && target.closest &&
+    target.closest('input, textarea, select, [contenteditable]')
+  );
+  const blocked = (e) =>
+    !(document.body && document.body.classList.contains('waslah-admin')) &&
+    !inEditable(e.target);
+  ['contextmenu', 'selectstart', 'copy', 'cut', 'dragstart'].forEach((type) => {
+    document.addEventListener(type, (e) => {
+      if (blocked(e)) e.preventDefault();
+    }, true);
   });
 })();
 
@@ -1808,6 +1832,7 @@ async function sendPushNotification(){
 }
 
 function render() {
+  document.body.classList.toggle('waslah-admin', state.view === 'admin' || state.authFlow === 'password-setup');
   applyFontScale(state.settings && state.settings.fontScale);
   applyFontFamily(state.settings && state.settings.fontFamily);
   const customerGateRequired = false && state.view !== 'admin'
