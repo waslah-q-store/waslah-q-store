@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261221-allproducts1';
+const WASLAH_BUILD_VERSION = '20261222-sort1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1474,17 +1474,24 @@ function adminProductsHtml(db) {
         ${p.id ? '<button class="btn" type="button" data-action="cancel-product-edit">إلغاء التعديل</button>' : ''}
       </div>
     </form>
+    <div class="alert" style="margin-bottom:12px"><strong>ترتيب العروض:</strong> استخدم زري «⬆ رفع» و«⬇ إنزال» بجانب أي منتج لتحريكه داخل قسم شركته، ويُحفظ الترتيب فوراً ويظهر للعملاء في قسم الشركة وفي جميع المنتجات.</div>
     <div class="table-wrap"><table><thead><tr><th>الصورة</th><th>المنتج</th><th>الشركة</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
-      ${db.products.map((row) => `<tr>
+      ${db.products.map((row, index) => {
+        const hasPrev = db.products.slice(0, index).some((other) => other.operator === row.operator);
+        const hasNext = db.products.slice(index + 1).some((other) => other.operator === row.operator);
+        return `<tr>
         <td>${row.imageUrl ? `<img class="thumb" src="${esc(normalizeImage(row.imageUrl))}" alt="">` : '—'}</td>
         <td><strong>${esc(row.name)}</strong><div class="stock">${esc(row.category || '')}</div></td>
         <td>${esc(OPERATOR_LABELS[row.operator] || row.operator)}</td><td>${money(row.price)}</td><td>${row.trackStock ? row.stock : 'غير متتبع'}</td>
         <td><span class="pill ${row.status === 'published' ? '' : 'gray'}">${row.status === 'published' ? 'منشور' : 'مسودة'}</span></td>
         <td><div class="row-actions">
+          <button class="btn small" data-action="move-product-up" data-id="${row.id}" ${hasPrev ? '' : 'disabled'} aria-label="رفع ${esc(row.name)} في قسم شركته">⬆ رفع</button>
+          <button class="btn small" data-action="move-product-down" data-id="${row.id}" ${hasNext ? '' : 'disabled'} aria-label="إنزال ${esc(row.name)} في قسم شركته">⬇ إنزال</button>
           <button class="btn small" data-action="edit-product" data-id="${row.id}">تعديل</button>
           <button class="btn small" data-action="duplicate-product" data-id="${row.id}">نسخ</button>
           <button class="btn small danger" data-action="delete-product" data-id="${row.id}">حذف</button>
-        </div></td></tr>`).join('') || '<tr><td colspan="7">لا توجد منتجات.</td></tr>'}
+        </div></td></tr>`;
+      }).join('') || '<tr><td colspan="7">لا توجد منتجات.</td></tr>'}
     </tbody></table></div>`;
 }
 
@@ -2928,6 +2935,26 @@ async function adminAction(action, id) {
           method: 'PATCH', auth: true, body: { sort_order: i + 1 }, prefer: 'return=minimal'
         })));
         toast('تم تحديث ترتيب صور العروض.');
+      }
+    } else if (action === 'move-product-up' || action === 'move-product-down') {
+      const rows = [...(db.products || [])];
+      const index = rows.findIndex((row) => row.id === id);
+      if (index >= 0) {
+        const step = action === 'move-product-up' ? -1 : 1;
+        let targetIndex = -1;
+        for (let i = index + step; i >= 0 && i < rows.length; i += step) {
+          if (rows[i].operator === rows[index].operator) { targetIndex = i; break; }
+        }
+        if (targetIndex >= 0) {
+          [rows[index], rows[targetIndex]] = [rows[targetIndex], rows[index]];
+          const changed = rows
+            .map((row, i) => ({ row, sortOrder: i + 1 }))
+            .filter(({ row, sortOrder }) => row.sortOrder !== sortOrder);
+          await Promise.all(changed.map(({ row, sortOrder }) => sbFetch(rest('products', `id=eq.${encodeURIComponent(row.id)}`), {
+            method: 'PATCH', auth: true, body: { sort_order: sortOrder }, prefer: 'return=minimal'
+          })));
+          toast(step < 0 ? 'تم رفع العرض في قسم شركته.' : 'تم إنزال العرض في قسم شركته.');
+        }
       }
     } else if (action === 'toggle-device') {
       const row = (db.devices || []).find((d) => d.id === id);
