@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261221-nocopy1';
+const WASLAH_BUILD_VERSION = '20261221-allproducts1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1073,7 +1073,7 @@ function tickerHtml(){
   return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track">${items}</div></div>`;
 }
 function homeHtml() {
-  const featured = state.products.slice(0, 4);
+  const allProducts = state.products.filter((pr) => pr.status === 'published' && Number(pr.price) > 0 && productAvailable(pr));
   const hasBanners = sortedBanners(state.banners).some((banner) => banner.imageUrl);
   return `
     <div class="ref-search">
@@ -1086,9 +1086,9 @@ function homeHtml() {
     ${modeNoteHtml()}
     ${companiesHtml()}
     ${(localStorage.getItem('waslahRegistered')==='phone'&&localStorage.getItem('waslahCustomerPush')!=='1')?customerPushHtml():''}
-    ${featured.length ? `<section class="section ref-featured">
-      <div class="section-head ref-section-head"><h2>عروض مميزة</h2><button class="view-all" data-action="nav" data-view="offers">عرض الكل ‹</button></div>
-      <div class="grid ref-grid">${featured.map(productCard).join('')}</div>
+    ${allProducts.length ? `<section class="section ref-all-products">
+      <div class="section-head ref-section-head"><h2>جميع المنتجات</h2></div>
+      <div class="grid ref-grid">${allProducts.map(productCard).join('')}</div>
     </section>` : ''}
     <section class="section">
       <div class="section-head ref-section-head"><h2>تسوّق حسب الفئة</h2><button class="view-all" data-action="nav" data-view="offers">عرض الكل ‹</button></div>
