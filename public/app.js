@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261222-sort2';
+const WASLAH_BUILD_VERSION = '20261222-sort3';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1338,6 +1338,10 @@ function adminLoginHtml() {
     </div>`;
 }
 
+function productPositionHtml(row, position, total) {
+  return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><label style="font-weight:700">رقم العرض <input class="input" style="width:64px;text-align:center;padding:6px" type="number" inputmode="numeric" min="1" max="${total}" step="1" value="${position}" data-position-input="${row.id}" aria-label="رقم ترتيب ${esc(row.name)} في قسم شركته"></label><button class="btn small" data-action="save-product-position" data-id="${row.id}">حفظ الرقم</button></span>`;
+}
+
 function adminSectionsHtml(db){
  const logos=(db.settings&&db.settings.companyLogos)||{};
  const company=state.adminSectionCompany;
@@ -1345,7 +1349,7 @@ function adminSectionsHtml(db){
   const op=OPERATORS.find(o=>o.value===company);
   const rows=(db.products||[]).filter(row=>row.operator===company);
   return `<div class="form-card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><button class="btn" data-action="admin-section-back">← الرجوع إلى الأقسام</button><h3 style="margin:0">عروض ${esc(op?op.label:company)} (${rows.length})</h3></div>
-  <div class="alert" style="margin-bottom:12px"><strong>ترتيب العروض:</strong> استخدم زري «⬆ رفع» و«⬇ إنزال» بجانب أي عرض لتحريكه داخل قسم ${esc(op?op.label:company)}، ويُحفظ الترتيب فوراً ويظهر للعملاء في قسم الشركة وفي جميع المنتجات.</div>
+  <div class="alert" style="margin-bottom:12px"><strong>ترتيب العروض:</strong> اكتب رقم العرض (1، 2، 3...) بجانب أي عرض واضغط «حفظ الرقم» ليتحرك إلى ذلك الموضع داخل قسم ${esc(op?op.label:company)}، أو استخدم زري «⬆ رفع» و«⬇ إنزال»، ويُحفظ الترتيب فوراً ويظهر للعملاء في قسم الشركة وفي جميع المنتجات.</div>
   <div class="table-wrap"><table><thead><tr><th>الصورة</th><th>العرض</th><th>السعر</th><th>الحالة</th><th>الترتيب</th></tr></thead><tbody>
   ${rows.map((row,index)=>`<tr>
     <td>${row.imageUrl ? `<img class="thumb" src="${esc(normalizeImage(row.imageUrl))}" alt="">` : '—'}</td>
@@ -1353,6 +1357,7 @@ function adminSectionsHtml(db){
     <td>${money(row.price)}</td>
     <td><span class="pill ${row.status === 'published' ? '' : 'gray'}">${row.status === 'published' ? 'منشور' : 'مسودة'}</span></td>
     <td><div class="row-actions">
+      ${productPositionHtml(row, index + 1, rows.length)}
       <button class="btn small" data-action="move-product-up" data-id="${row.id}" ${index>0?'':'disabled'} aria-label="رفع ${esc(row.name)} في قسم شركته">⬆ رفع</button>
       <button class="btn small" data-action="move-product-down" data-id="${row.id}" ${index<rows.length-1?'':'disabled'} aria-label="إنزال ${esc(row.name)} في قسم شركته">⬇ إنزال</button>
       <button class="btn small" data-action="edit-product" data-id="${row.id}">تعديل</button>
@@ -1494,9 +1499,11 @@ function adminProductsHtml(db) {
         ${p.id ? '<button class="btn" type="button" data-action="cancel-product-edit">إلغاء التعديل</button>' : ''}
       </div>
     </form>
-    <div class="alert" style="margin-bottom:12px"><strong>ترتيب العروض:</strong> استخدم زري «⬆ رفع» و«⬇ إنزال» بجانب أي منتج لتحريكه داخل قسم شركته، ويُحفظ الترتيب فوراً ويظهر للعملاء في قسم الشركة وفي جميع المنتجات.</div>
+    <div class="alert" style="margin-bottom:12px"><strong>ترتيب العروض:</strong> اكتب رقم العرض (1، 2، 3...) بجانب أي منتج واضغط «حفظ الرقم» ليتحرك إلى ذلك الموضع داخل قسم شركته، أو استخدم زري «⬆ رفع» و«⬇ إنزال»، ويُحفظ الترتيب فوراً ويظهر للعملاء في قسم الشركة وفي جميع المنتجات.</div>
     <div class="table-wrap"><table><thead><tr><th>الصورة</th><th>المنتج</th><th>الشركة</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
       ${db.products.map((row, index) => {
+        const companyRows = db.products.filter((other) => other.operator === row.operator);
+        const position = companyRows.findIndex((other) => other.id === row.id) + 1;
         const hasPrev = db.products.slice(0, index).some((other) => other.operator === row.operator);
         const hasNext = db.products.slice(index + 1).some((other) => other.operator === row.operator);
         return `<tr>
@@ -1505,6 +1512,7 @@ function adminProductsHtml(db) {
         <td>${esc(OPERATOR_LABELS[row.operator] || row.operator)}</td><td>${money(row.price)}</td><td>${row.trackStock ? row.stock : 'غير متتبع'}</td>
         <td><span class="pill ${row.status === 'published' ? '' : 'gray'}">${row.status === 'published' ? 'منشور' : 'مسودة'}</span></td>
         <td><div class="row-actions">
+          ${productPositionHtml(row, position, companyRows.length)}
           <button class="btn small" data-action="move-product-up" data-id="${row.id}" ${hasPrev ? '' : 'disabled'} aria-label="رفع ${esc(row.name)} في قسم شركته">⬆ رفع</button>
           <button class="btn small" data-action="move-product-down" data-id="${row.id}" ${hasNext ? '' : 'disabled'} aria-label="إنزال ${esc(row.name)} في قسم شركته">⬇ إنزال</button>
           <button class="btn small" data-action="edit-product" data-id="${row.id}">تعديل</button>
@@ -2976,6 +2984,33 @@ async function adminAction(action, id) {
           toast(step < 0 ? 'تم رفع العرض في قسم شركته.' : 'تم إنزال العرض في قسم شركته.');
         }
       }
+    } else if (action === 'save-product-position') {
+      const rows = [...(db.products || [])];
+      const current = rows.find((row) => row.id === id);
+      const input = document.querySelector(`[data-position-input="${id}"]`);
+      const wanted = input ? Math.round(Number(input.value)) : NaN;
+      if (current && Number.isFinite(wanted) && wanted >= 1) {
+        const company = rows.filter((row) => row.operator === current.operator);
+        const from = company.findIndex((row) => row.id === id);
+        const to = Math.min(wanted, company.length) - 1;
+        if (from >= 0 && to !== from) {
+          const [moved] = company.splice(from, 1);
+          company.splice(to, 0, moved);
+          let c = 0;
+          const reordered = rows.map((row) => row.operator === current.operator ? company[c++] : row);
+          const changed = reordered
+            .map((row, i) => ({ row, sortOrder: i + 1 }))
+            .filter(({ row, sortOrder }) => row.sortOrder !== sortOrder);
+          await Promise.all(changed.map(({ row, sortOrder }) => sbFetch(rest('products', `id=eq.${encodeURIComponent(row.id)}`), {
+            method: 'PATCH', auth: true, body: { sort_order: sortOrder }, prefer: 'return=minimal'
+          })));
+          toast(`تم وضع العرض رقم ${to + 1} في قسم شركته.`);
+        } else {
+          toast(`العرض أصلاً رقم ${from + 1} في قسم شركته.`);
+        }
+      } else {
+        toast('اكتب رقم ترتيب صحيحاً مثل 1 أو 2.');
+      }
     } else if (action === 'toggle-device') {
       const row = (db.devices || []).find((d) => d.id === id);
       if (!row) return;
@@ -3163,7 +3198,7 @@ document.addEventListener('click', async (event) => {
   } else if ([
     'edit-product', 'cancel-product-edit', 'duplicate-product', 'delete-product',
     'edit-offer', 'cancel-offer-edit', 'duplicate-offer', 'delete-offer',
-    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'move-product-up', 'move-product-down', 'delete-request', 'toggle-device', 'delete-device'
+    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'move-product-up', 'move-product-down', 'save-product-position', 'delete-request', 'toggle-device', 'delete-device'
   ].includes(action)) {
     await adminAction(action, id);
   }
@@ -3171,6 +3206,10 @@ document.addEventListener('click', async (event) => {
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && state.aiChat.open) closeAiChat();
+  if (event.key === 'Enter' && event.target && event.target.matches && event.target.matches('[data-position-input]')) {
+    event.preventDefault();
+    adminAction('save-product-position', Number(event.target.dataset.positionInput));
+  }
 });
 
 (async function init() {
@@ -3190,7 +3229,7 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#waslah-control'){
 setTimeout(openDetailFromHash,1200);
 setInterval(async () => {
   if (state.view === 'admin' && state.adminAuthenticated) {
-    try { const f=document.getElementById('productForm'); const dirty=f && [...f.querySelectorAll('input,textarea,select')].some(el=>el.value && el.type!=='hidden'); await refreshDashboard(); if(!dirty) render(); } catch(e) {}
+    try { const f=document.getElementById('productForm'); const dirty=(f && [...f.querySelectorAll('input,textarea,select')].some(el=>el.value && el.type!=='hidden')) || (document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-position-input]')); await refreshDashboard(); if(!dirty) render(); } catch(e) {}
   }
 }, 20000);
 
