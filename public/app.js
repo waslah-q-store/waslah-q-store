@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261222-sort3';
+const WASLAH_BUILD_VERSION = '20261222-ticker2';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1068,10 +1068,20 @@ function companyHtml(){
  ${products.length?`<div class="grid company-grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
 }
 function tickerHtml(){
-  const text=(state.settings&&state.settings.tickerText)||'';
-  if(!text && !state.products.length) return '';
-  const items=text?`<span>${esc(text)}</span><span>${esc(text)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('');
-  return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track">${items}</div></div>`;
+  const text=((state.settings&&state.settings.tickerText)||'').trim();
+  // Every offer shown on the home page, in the exact home sequence
+  // (5G, then fiber, then Netflix, then Shahid). A custom dashboard text,
+  // when set, leads the sequence instead of replacing the offers.
+  const offers=homeOrderedProducts().map(pr=>`🔥 ${pr.name} — ${money(pr.price)}`);
+  const sequence=text?[text,...offers]:offers;
+  if(!sequence.length) return '';
+  // The track moves rightward (animation-direction:reverse), so new items
+  // enter from the left. Each copy is therefore laid out in reverse DOM
+  // order: items enter first-to-last, and reading the visible strip
+  // right-to-left (Arabic) follows the same sequence. Two identical
+  // groups make the -50% loop point exact, with no jump or gap.
+  const copy=sequence.slice().reverse().map(item=>`<span>${esc(item)}</span>`).join('');
+  return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track"><div class="ticker-group">${copy}</div><div class="ticker-group" aria-hidden="true">${copy}</div></div></div>`;
 }
 function adjustTickerSpeed(){
   const track=document.querySelector('.ticker-track');
@@ -1090,12 +1100,15 @@ function homeGroupRank(pr) {
   if (/فايبر|fiber/i.test(category) || /فايبر|fiber/i.test(name)) return 1;
   return 0;
 }
-function homeHtml() {
-  const allProducts = state.products
+function homeOrderedProducts() {
+  return state.products
     .filter((pr) => pr.status === 'published' && Number(pr.price) > 0 && productAvailable(pr))
     .map((pr, index) => ({ pr, index }))
     .sort((a, b) => (homeGroupRank(a.pr) - homeGroupRank(b.pr)) || (a.index - b.index))
     .map((entry) => entry.pr);
+}
+function homeHtml() {
+  const allProducts = homeOrderedProducts();
   const hasBanners = sortedBanners(state.banners).some((banner) => banner.imageUrl);
   return `
     <div class="ref-search">
