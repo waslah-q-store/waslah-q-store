@@ -1073,8 +1073,21 @@ function tickerHtml(){
   const items=text?`<span>${esc(text)}</span><span>${esc(text)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('');
   return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track">${items}</div></div>`;
 }
+function homeGroupRank(pr) {
+  const operator = String(pr.operator || '');
+  const category = String(pr.category || '');
+  const name = String(pr.name || '');
+  if (operator === 'Netflix' || /نتفليكس|نتفلكس|netflix/i.test(name)) return 2;
+  if (operator === 'Shahid' || /شاهد|shahid/i.test(name)) return 3;
+  if (/فايبر|fiber/i.test(category) || /فايبر|fiber/i.test(name)) return 1;
+  return 0;
+}
 function homeHtml() {
-  const allProducts = state.products.filter((pr) => pr.status === 'published' && Number(pr.price) > 0 && productAvailable(pr));
+  const allProducts = state.products
+    .filter((pr) => pr.status === 'published' && Number(pr.price) > 0 && productAvailable(pr))
+    .map((pr, index) => ({ pr, index }))
+    .sort((a, b) => (homeGroupRank(a.pr) - homeGroupRank(b.pr)) || (a.index - b.index))
+    .map((entry) => entry.pr);
   const hasBanners = sortedBanners(state.banners).some((banner) => banner.imageUrl);
   return `
     <div class="ref-search">
