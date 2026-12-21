@@ -1073,6 +1073,14 @@ function tickerHtml(){
   const items=text?`<span>${esc(text)}</span><span>${esc(text)}</span>`:state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('')+state.products.map(pr=>`<span>🔥 ${esc(pr.name)} — ${money(pr.price)} ريال</span>`).join('');
   return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track">${items}</div></div>`;
 }
+function adjustTickerSpeed(){
+  const track=document.querySelector('.ticker-track');
+  if(!track) return;
+  requestAnimationFrame(()=>{
+    const distance=track.scrollWidth/2;
+    if(distance>0) track.style.animationDuration=`${Math.max(24,distance/45)}s`;
+  });
+}
 function homeGroupRank(pr) {
   const operator = String(pr.operator || '');
   const category = String(pr.category || '');
@@ -1910,6 +1918,7 @@ function render() {
     <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)} · <button class="link-btn" data-action="nav" data-view="account">سياسة الخصوصية</button>${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
     ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
+  adjustTickerSpeed();
   bindForms();
 }
 
