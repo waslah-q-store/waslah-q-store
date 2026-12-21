@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261222-sort1';
+const WASLAH_BUILD_VERSION = '20261222-sort2';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -211,6 +211,7 @@ const state = {
   authError: '',
   loadError: '',
   adminTab: 'overview',
+  adminSectionCompany: null,
   editingProduct: null,
   editingOffer: null,
   editingBanner: null,
@@ -1339,8 +1340,27 @@ function adminLoginHtml() {
 
 function adminSectionsHtml(db){
  const logos=(db.settings&&db.settings.companyLogos)||{};
- return `<div class="form-card"><h3 style="margin-top:0">الأقسام</h3><p class="sub">اضغط على أي قسم لرفع أو تغيير صورته، وستظهر في واجهة المتجر مباشرة.</p>
- <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<div><label style="display:block;cursor:pointer;border-radius:22px;overflow:hidden;background:#141419;border:1px solid #26262e;color:#fff;text-align:center;padding-bottom:12px">${logos[o.value]?`<img src="${esc(logos[o.value])}" style="width:100%;aspect-ratio:4/4.6;object-fit:cover;display:block">`:`<span style="display:flex;aspect-ratio:4/4.6;align-items:center;justify-content:center;font-size:30px;font-weight:950">${o.label}</span>`}<strong style="display:block;margin-top:10px">${o.label}</strong><span class="btn primary" style="margin-top:8px">تغيير الصورة</span><input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label><div style="display:flex;gap:6px;margin-top:8px"><input class="input" placeholder="أو الصق رابط صورة خارجي" data-logo-url="${o.value}" style="flex:1"><button class="btn" data-action="save-logo-url" data-company="${o.value}">حفظ الرابط</button></div></div>`).join('')}</div></div>`;
+ const company=state.adminSectionCompany;
+ if(company){
+  const op=OPERATORS.find(o=>o.value===company);
+  const rows=(db.products||[]).filter(row=>row.operator===company);
+  return `<div class="form-card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><button class="btn" data-action="admin-section-back">← الرجوع إلى الأقسام</button><h3 style="margin:0">عروض ${esc(op?op.label:company)} (${rows.length})</h3></div>
+  <div class="alert" style="margin-bottom:12px"><strong>ترتيب العروض:</strong> استخدم زري «⬆ رفع» و«⬇ إنزال» بجانب أي عرض لتحريكه داخل قسم ${esc(op?op.label:company)}، ويُحفظ الترتيب فوراً ويظهر للعملاء في قسم الشركة وفي جميع المنتجات.</div>
+  <div class="table-wrap"><table><thead><tr><th>الصورة</th><th>العرض</th><th>السعر</th><th>الحالة</th><th>الترتيب</th></tr></thead><tbody>
+  ${rows.map((row,index)=>`<tr>
+    <td>${row.imageUrl ? `<img class="thumb" src="${esc(normalizeImage(row.imageUrl))}" alt="">` : '—'}</td>
+    <td><strong>${esc(row.name)}</strong><div class="stock">${esc(row.category || '')}</div></td>
+    <td>${money(row.price)}</td>
+    <td><span class="pill ${row.status === 'published' ? '' : 'gray'}">${row.status === 'published' ? 'منشور' : 'مسودة'}</span></td>
+    <td><div class="row-actions">
+      <button class="btn small" data-action="move-product-up" data-id="${row.id}" ${index>0?'':'disabled'} aria-label="رفع ${esc(row.name)} في قسم شركته">⬆ رفع</button>
+      <button class="btn small" data-action="move-product-down" data-id="${row.id}" ${index<rows.length-1?'':'disabled'} aria-label="إنزال ${esc(row.name)} في قسم شركته">⬇ إنزال</button>
+      <button class="btn small" data-action="edit-product" data-id="${row.id}">تعديل</button>
+    </div></td></tr>`).join('') || '<tr><td colspan="5">لا توجد عروض في هذه الشركة بعد.</td></tr>'}
+  </tbody></table></div></div>`;
+ }
+ return `<div class="form-card"><h3 style="margin-top:0">الأقسام</h3><p class="sub">اضغط على أي شركة لفتح جميع عروضها وترتيبها داخلها، أو غيّر صورة القسم وستظهر في واجهة المتجر مباشرة.</p>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${OPERATORS.filter(o=>o.value!=='all').map(o=>{const count=(db.products||[]).filter(row=>row.operator===o.value).length;return `<div><div style="border-radius:22px;overflow:hidden;background:#141419;border:1px solid #26262e;color:#fff;text-align:center;padding-bottom:12px"><button data-action="admin-open-section" data-company="${o.value}" aria-label="فتح عروض ${esc(o.label)}" style="display:block;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit">${logos[o.value]?`<img src="${esc(logos[o.value])}" style="width:100%;aspect-ratio:4/4.6;object-fit:cover;display:block">`:`<span style="display:flex;aspect-ratio:4/4.6;align-items:center;justify-content:center;font-size:30px;font-weight:950">${o.label}</span>`}<strong style="display:block;margin-top:10px">${o.label}</strong><span style="display:block;margin-top:4px;opacity:.85">${count} ${count===1?'عرض':'عروض'} · اضغط لفتح العروض وترتيبها</span></button><label class="btn" style="margin-top:8px;cursor:pointer">تغيير الصورة<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label></div><div style="display:flex;gap:6px;margin-top:8px"><input class="input" placeholder="أو الصق رابط صورة خارجي" data-logo-url="${o.value}" style="flex:1"><button class="btn" data-action="save-logo-url" data-company="${o.value}">حفظ الرابط</button></div></div>`}).join('')}</div></div>`;
 }
 function adminHtml() {
   if (state.authFlow === 'password-setup') return passwordSetupHtml();
@@ -3129,13 +3149,21 @@ document.addEventListener('click', async (event) => {
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'admin-tab') {
     state.adminTab = target.dataset.tab;
+    state.adminSectionCompany = null;
+    render();
+  } else if (action === 'admin-open-section') {
+    state.adminSectionCompany = target.dataset.company;
+    render();
+    window.scrollTo({ top: 0 });
+  } else if (action === 'admin-section-back') {
+    state.adminSectionCompany = null;
     render();
   } else if (action === 'logout') {
     await submitLogout();
   } else if ([
     'edit-product', 'cancel-product-edit', 'duplicate-product', 'delete-product',
     'edit-offer', 'cancel-offer-edit', 'duplicate-offer', 'delete-offer',
-    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'delete-request', 'toggle-device', 'delete-device'
+    'edit-banner', 'cancel-banner-edit', 'toggle-banner', 'delete-banner', 'move-banner-up', 'move-banner-down', 'move-product-up', 'move-product-down', 'delete-request', 'toggle-device', 'delete-device'
   ].includes(action)) {
     await adminAction(action, id);
   }
