@@ -902,8 +902,6 @@ function productCard(product) {
   const available = productAvailable(product);
   const discount = product.compareAt && product.compareAt > product.price
     ? Math.round((1 - product.price / product.compareAt) * 100) : 0;
-  let favs = []; try { favs = JSON.parse(localStorage.getItem('waslahFavorites') || '[]'); } catch {}
-  const fav = favs.includes(product.id);
   return `<article class="card ref-card">
     <div class="card-media-wrap">
       <button class="card-media" data-action="detail-product" data-id="${product.id}" aria-label="تفاصيل ${esc(product.name)}">
@@ -911,7 +909,6 @@ function productCard(product) {
       </button>
       ${discount ? `<span class="badge ref-badge">خصم ${discount}%</span>` : ''}
       ${!available ? `<span class="badge danger ref-badge">غير متوفر</span>` : ''}
-      <button class="fav-btn ${fav ? 'active' : ''}" data-action="fav-product" data-id="${product.id}" aria-label="المفضلة" aria-pressed="${fav}"><svg viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/></svg></button>
     </div>
     <div class="card-body">
       <h3>${esc(product.name)}</h3>
@@ -2975,12 +2972,6 @@ document.addEventListener('click', async (event) => {
     state.detail = null;
     history.pushState(null,'',location.pathname+location.search);
     render(); window.scrollTo({ top: 0 });
-  } else if (action === 'fav-product') {
-    let favs = []; try { favs = JSON.parse(localStorage.getItem('waslahFavorites') || '[]'); } catch {}
-    favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
-    localStorage.setItem('waslahFavorites', JSON.stringify(favs));
-    toast(favs.includes(id) ? 'أُضيف إلى المفضلة ❤' : 'أُزيل من المفضلة');
-    render();
   } else if (action === 'add-cart') {
     const row = state.cart.find((i) => i.productId === id);
     if (row) row.quantity += 1;
