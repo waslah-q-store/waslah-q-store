@@ -26,7 +26,7 @@ declare const Deno: {
 type JsonRecord = Record<string, unknown>;
 type ChatRole = "user" | "assistant";
 type ChatMessage = { role: ChatRole; content: string };
-type Operator = "STC" | "Mobily" | "Zain" | "Salam";
+type Operator = "STC" | "Mobily" | "Zain" | "Salam" | "Netflix" | "Shahid" | "Devices";
 
 type Product = {
   id: number;
@@ -110,7 +110,7 @@ const SUPABASE_TIMEOUT_MS = 12000;
 const RATE_LIMIT_PER_MINUTE = 8;
 const RATE_LIMIT_PER_DAY = 100;
 const DUPLICATE_REQUEST_WINDOW_MS = 10 * 60 * 1000;
-const OPERATORS: Operator[] = ["STC", "Mobily", "Zain", "Salam"];
+const OPERATORS: Operator[] = ["STC", "Mobily", "Zain", "Salam", "Netflix", "Shahid", "Devices"];
 
 // Best-effort in-memory protection. Edge instances are ephemeral and may be
 // replaced, so this complements—not replaces—provider quota and monitoring.
@@ -612,7 +612,7 @@ function buildSystemInstruction(
     "أعد JSON فقط دون Markdown بهذا الشكل:",
     '{"reply":"رد عربي للعميل","action":null}',
     "أو عند التأكيد الصريح واكتمال البيانات:",
-    '{"reply":"رد عربي قصير","action":{"type":"create_request","request_type":"coverage أو order","customer_name":"الاسم","city":"المدينة","district":"الحي","operator":"STC أو Mobily أو Zain أو Salam","product_id":123 أو null,"offer_id":123 أو null,"notes":"ملاحظات قصيرة أو فارغ","confirmed":true}}',
+    '{"reply":"رد عربي قصير","action":{"type":"create_request","request_type":"coverage أو order","customer_name":"الاسم","city":"المدينة","district":"الحي","operator":"STC أو Mobily أو Zain أو Salam أو Netflix أو Shahid أو Devices","product_id":123 أو null,"offer_id":123 أو null,"notes":"ملاحظات قصيرة أو فارغ","confirmed":true}}',
     `بيانات المتجر الحالية JSON: ${catalogJson}`,
   ].join("\n");
 }

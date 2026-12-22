@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261222-ticker5';
+const WASLAH_BUILD_VERSION = '20261222-devices1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -109,9 +109,10 @@ const OPERATORS = [
   { value: 'Zain', label: 'زين' },
   { value: 'Salam', label: 'سلام' },
   { value: 'Netflix', label: 'نتفلكس' },
-  { value: 'Shahid', label: 'شاهد' }
+  { value: 'Shahid', label: 'شاهد' },
+  { value: 'Devices', label: 'الأجهزة' }
 ];
-const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام', Netflix: 'نتفلكس', Shahid: 'شاهد' };
+const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام', Netflix: 'نتفلكس', Shahid: 'شاهد', Devices: 'الأجهزة' };
 const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم استلام طلبك وجاري تنفيذه', completed: 'مكتمل', cancelled: 'ملغي' };
 const DEFAULT_FONT_FAMILY = 'system';
 const SYSTEM_FONT_STACK = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif';
@@ -1055,9 +1056,9 @@ function filteredProducts() {
 
 function companiesHtml(){
  const ops=OPERATORS.filter(o=>o.value!=='all'); const logos=(state.settings&&state.settings.companyLogos)||{};
- const pastels={STC:'#efe7ff',Mobily:'#e3f0ff',Zain:'#ffe7f1',Salam:'#e2f7e9',Netflix:'#ffe3e3',Shahid:'#e6ecff'};
- const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6'};
- const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد'};
+ const pastels={STC:'#efe7ff',Mobily:'#e3f0ff',Zain:'#ffe7f1',Salam:'#e2f7e9',Netflix:'#ffe3e3',Shahid:'#e6ecff',Devices:'#e2f7e9'};
+ const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6',Devices:'#107c10'};
+ const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد',Devices:'🎮'};
  return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value).length;return `<button class="cat-item" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
 }
 function companyHtml(){
@@ -1074,7 +1075,7 @@ function tickerHtml(){
   // when set, leads the sequence instead of replacing the offers.
   // Each offer is plain elegant text on the strip: a dot in the operator
   // colour, the offer name, then its price in the same accent colour.
-  const accents={STC:'#c084fc',Mobily:'#38bdf8',Zain:'#4ade80',Salam:'#2dd4bf',Netflix:'#ff6b6b',Shahid:'#60a5fa'};
+  const accents={STC:'#c084fc',Mobily:'#38bdf8',Zain:'#4ade80',Salam:'#2dd4bf',Netflix:'#ff6b6b',Shahid:'#60a5fa',Devices:'#a3e635'};
   const offers=homeOrderedProducts().map(pr=>`<span class="ticker-item" style="--ticker-accent:${accents[pr.operator]||'#ffd166'}"><span class="ticker-dot"></span><span class="ticker-name">${esc(pr.name)}</span><span class="ticker-sep">•</span><span class="ticker-price">${esc(money(pr.price))}</span></span>`);
   const sequence=text?[`<span class="ticker-item ticker-item-note"><span class="ticker-dot"></span><span class="ticker-name">${esc(text)}</span></span>`,...offers]:offers;
   if(!sequence.length) return '';
@@ -1100,6 +1101,7 @@ function homeGroupRank(pr) {
   const name = String(pr.name || '');
   if (operator === 'Netflix' || /نتفليكس|نتفلكس|netflix/i.test(name)) return 2;
   if (operator === 'Shahid' || /شاهد|shahid/i.test(name)) return 3;
+  if (operator === 'Devices') return 4;
   if (/فايبر|fiber/i.test(category) || /فايبر|fiber/i.test(name)) return 1;
   return 0;
 }
@@ -1276,8 +1278,8 @@ function requestHtml() {
           <option value="coverage" ${preset.type === 'coverage' ? 'selected' : ''}>فحص تغطية</option>
           <option value="order" ${preset.type === 'order' ? 'selected' : ''}>طلب شراء</option>
         </select></div>
-        <div class="field"><label>الشركة</label><select class="input" name="operator">
-          ${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
+        <div class="field"><label>الشركة / القسم</label><select class="input" name="operator">
+          ${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid', 'Devices'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
         </select></div>
         <div class="field"><label>الاسم *</label><input class="input" name="customerName" required value="${esc(localStorage.getItem('waslahCustomerName')||'')}" maxlength="120" autocomplete="name"></div>
         <div class="field"><label>رقم الجوال *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(customerPhoneDisplay(state.customerPhone))}" dir="ltr"></div>
@@ -1401,7 +1403,7 @@ function adminSectionsHtml(db){
     </div></td></tr>`).join('') || '<tr><td colspan="5">لا توجد عروض في هذه الشركة بعد.</td></tr>'}
   </tbody></table></div></div>`;
  }
- return `<div class="form-card"><h3 style="margin-top:0">الأقسام</h3><p class="sub">اضغط على أي شركة لفتح جميع عروضها وترتيبها داخلها، أو غيّر صورة القسم وستظهر في واجهة المتجر مباشرة.</p>
+ return `<div class="form-card"><h3 style="margin-top:0">الأقسام</h3><p class="sub">اضغط على أي شركة أو قسم لفتح جميع عروضه وترتيبها داخلها، أو غيّر صورة القسم وستظهر في واجهة المتجر مباشرة.</p>
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${OPERATORS.filter(o=>o.value!=='all').map(o=>{const count=(db.products||[]).filter(row=>row.operator===o.value).length;return `<div><div style="border-radius:22px;overflow:hidden;background:#141419;border:1px solid #26262e;color:#fff;text-align:center;padding-bottom:12px"><button data-action="admin-open-section" data-company="${o.value}" aria-label="فتح عروض ${esc(o.label)}" style="display:block;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit">${logos[o.value]?`<img src="${esc(logos[o.value])}" style="width:100%;aspect-ratio:4/4.6;object-fit:cover;display:block">`:`<span style="display:flex;aspect-ratio:4/4.6;align-items:center;justify-content:center;font-size:30px;font-weight:950">${o.label}</span>`}<strong style="display:block;margin-top:10px">${o.label}</strong><span style="display:block;margin-top:4px;opacity:.85">${count} ${count===1?'عرض':'عروض'} · اضغط لفتح العروض وترتيبها</span></button><label class="btn" style="margin-top:8px;cursor:pointer">تغيير الصورة<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label></div><div style="display:flex;gap:6px;margin-top:8px"><input class="input" placeholder="أو الصق رابط صورة خارجي" data-logo-url="${o.value}" style="flex:1"><button class="btn" data-action="save-logo-url" data-company="${o.value}">حفظ الرابط</button></div></div>`}).join('')}</div></div>`;
 }
 function adminHtml() {
@@ -1517,7 +1519,7 @@ function adminProductsHtml(db) {
       <input type="hidden" name="id" value="${p.id || ''}">
       <div class="form-grid">
         <div class="field"><label>اسم المنتج *</label><input class="input" name="name" required value="${esc(p.name)}"></div>
-        <div class="field"><label>الشركة</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid'].map((op) => `<option value="${op}" ${p.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
+        <div class="field"><label>الشركة / القسم</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid', 'Devices'].map((op) => `<option value="${op}" ${p.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
         <div class="field"><label>التصنيف</label><input class="input" name="category" value="${esc(p.category || 'router')}"></div>
         <div class="field"><label>الحالة</label><select class="input" name="status"><option value="published" ${p.status === 'published' ? 'selected' : ''}>منشور</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>مسودة</option></select></div>
         <div class="field"><label>السعر (ر.س) *</label><input class="input" type="number" min="0" step="0.01" name="price" required value="${esc(p.price)}"></div>
@@ -1567,7 +1569,7 @@ function adminOffersHtml(db) {
       <input type="hidden" name="id" value="${o.id || ''}">
       <div class="form-grid">
         <div class="field"><label>عنوان العرض *</label><input class="input" name="title" required value="${esc(o.title)}"></div>
-        <div class="field"><label>الشركة</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid'].map((op) => `<option value="${op}" ${o.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
+        <div class="field"><label>الشركة / القسم</label><select class="input" name="operator">${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid', 'Devices'].map((op) => `<option value="${op}" ${o.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}</select></div>
         <div class="field"><label>الحالة</label><select class="input" name="status"><option value="active" ${o.status === 'active' ? 'selected' : ''}>مفعّل</option><option value="draft" ${o.status === 'draft' ? 'selected' : ''}>مسودة</option></select></div>
         <div class="field"><label>المنتج المرتبط</label><select class="input" name="productId"><option value="">بدون منتج</option>${db.products.map((p) => `<option value="${p.id}" ${String(o.productId) === String(p.id) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
         <div class="field"><label>سعر العرض</label><input class="input" type="number" min="0" step="0.01" name="price" value="${esc(o.price ?? '')}"></div>
@@ -1798,7 +1800,7 @@ function adminSettingsHtml(settings) {
         <small id="fontScaleHelp">حرّك المنزلق لمعاينة الحجم مباشرة في هذه الصفحة. لن يتغير خط المتجر عند العملاء إلا بعد الضغط على «حفظ الإعدادات».</small>
       </div>
     </div>
-    <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><div class="field full"><label>شعارات الشركات (اضغط لرفع شعار كل شركة)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<label class="btn" style="cursor:pointer">${o.label}<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label>`).join('')}</div></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
+    <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><div class="field full"><label>شعارات الأقسام (اضغط لرفع صورة كل قسم)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<label class="btn" style="cursor:pointer">${o.label}<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label>`).join('')}</div></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
   </form>
   <div class="form-card"><h3 style="margin-top:0">🔔 إشعارات الجوال (Push)</h3>
     <p class="settings-help">فعّلها من جوالك لتصلك إشعارات على الشاشة عند كل طلب جديد، إلى جانب تنبيه واتساب. على الآيفون: أضف الموقع إلى الشاشة الرئيسية من سفاري أولاً، ثم افتحه من الأيقونة وادخل لوحة التحكم واضغط الزر واسمح بالإشعارات.</p>
