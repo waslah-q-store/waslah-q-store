@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261222-ticker4';
+const WASLAH_BUILD_VERSION = '20261222-ticker5';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1072,11 +1072,11 @@ function tickerHtml(){
   // Every offer shown on the home page, in the exact home sequence
   // (5G, then fiber, then Netflix, then Shahid). A custom dashboard text,
   // when set, leads the sequence instead of replacing the offers.
-  // Each offer rides in its own glass capsule: a dot in the operator
+  // Each offer is plain elegant text on the strip: a dot in the operator
   // colour, the offer name, then its price in the same accent colour.
   const accents={STC:'#c084fc',Mobily:'#38bdf8',Zain:'#4ade80',Salam:'#2dd4bf',Netflix:'#ff6b6b',Shahid:'#60a5fa'};
-  const offers=homeOrderedProducts().map(pr=>`<span class="ticker-pill" style="--pill-accent:${accents[pr.operator]||'#ffd166'}"><span class="ticker-dot"></span><span class="ticker-name">${esc(pr.name)}</span><span class="ticker-sep">•</span><span class="ticker-price">${esc(money(pr.price))}</span></span>`);
-  const sequence=text?[`<span class="ticker-pill ticker-pill-note"><span class="ticker-dot"></span><span class="ticker-name">${esc(text)}</span></span>`,...offers]:offers;
+  const offers=homeOrderedProducts().map(pr=>`<span class="ticker-item" style="--ticker-accent:${accents[pr.operator]||'#ffd166'}"><span class="ticker-dot"></span><span class="ticker-name">${esc(pr.name)}</span><span class="ticker-sep">•</span><span class="ticker-price">${esc(money(pr.price))}</span></span>`);
+  const sequence=text?[`<span class="ticker-item ticker-item-note"><span class="ticker-dot"></span><span class="ticker-name">${esc(text)}</span></span>`,...offers]:offers;
   if(!sequence.length) return '';
   // The track moves rightward (animation-direction:reverse), so new items
   // enter from the left. Each copy is therefore laid out in reverse DOM

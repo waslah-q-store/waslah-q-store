@@ -1620,84 +1620,54 @@ body:not(.waslah-admin) [contenteditable]{
   -webkit-touch-callout:default;
 }
 
-/* Offers ticker redesign (owner request 2026-12-22): an elegant ordered
-   strip under the header. Deep green-to-navy gradient, every offer in its
-   own light 3D glass capsule with an operator-colour dot, the offer name,
-   and its price in the accent colour. Sequence, calm speed and the exact
-   two-group loop are unchanged from ticker2. */
-.offers-ticker.top-ticker{
-  background:linear-gradient(90deg,#052e22,#0a5c46 32%,#0b3b5c 68%,#052e22);
-  color:#fff;
-  padding:8px 0;
-  border-top:1px solid rgba(255,255,255,.16);
-  border-bottom:1px solid rgba(255,255,255,.16);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -10px 18px rgba(0,0,0,.22),0 6px 16px rgba(5,46,34,.18);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);
-}
-.offers-ticker.top-ticker .ticker-group{gap:14px;padding-right:14px;align-items:center}
-.ticker-pill{
-  --pill-accent:#ffd166;
-  display:inline-flex;align-items:center;gap:8px;direction:rtl;
-  padding:5px 14px;border-radius:999px;white-space:nowrap;
-  font-family:var(--font-family);font-weight:700;line-height:1.6;color:#fff;
-  background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.07) 55%,rgba(255,255,255,.12));
-  border:1px solid rgba(255,255,255,.38);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -7px 11px rgba(0,0,0,.2),0 4px 10px rgba(0,0,0,.24);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  text-shadow:0 1px 2px rgba(0,0,0,.35);
-}
-.ticker-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--pill-accent);box-shadow:0 0 9px var(--pill-accent),inset 0 1px 1px rgba(255,255,255,.7)}
-.ticker-name{font-weight:800}
-.ticker-sep{opacity:.55;font-weight:400}
-.ticker-price{color:var(--pill-accent);font-weight:900}
-.ticker-pill-note{--pill-accent:#ffd166;border-color:rgba(255,209,102,.55)}
-@media(hover:hover){.offers-ticker.top-ticker:hover .ticker-track{animation-play-state:paused}}
-html[data-color-theme="blue"] .offers-ticker.top-ticker{background:linear-gradient(90deg,#082f5c,#0b4f8c 35%,#1b6ac9 70%,#082f5c)}
-html[data-color-theme="purple"] .offers-ticker.top-ticker{background:linear-gradient(90deg,#2e1065,#4c1d95 35%,#7c3aed 70%,#2e1065)}
-html[data-color-theme="orange"] .offers-ticker.top-ticker{background:linear-gradient(90deg,#571f04,#9a3412 35%,#ea580c 70%,#571f04)}
-html[data-color-theme="pink"] .offers-ticker.top-ticker{background:linear-gradient(90deg,#500724,#831843 35%,#db2777 70%,#500724)}
-html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important;border-top-color:rgba(255,77,77,.35);border-bottom-color:rgba(255,77,77,.35);color:#fff!important}
-html[data-theme="dark"] .ticker-pill{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,77,77,.1));border-color:rgba(255,255,255,.3)}
-
-/* Offers ticker 3D glass (owner request 2026-12-22): the strip and its
-   capsules get depth, layered shadows, a gloss sheen and a gentle tilt.
-   Visual only: layout widths, sequence, calm speed and the exact loop
-   are untouched. */
+/* Offers ticker (owner requests 2026-12-22): an elegant ordered 3D strip
+   under the header. The strip itself keeps its depth, layered shadows and
+   gloss sheen; each offer is plain elegant text directly on the strip,
+   with an operator-colour dot, its price in the accent colour, and a small
+   star separator between offers. Sequence, calm speed and the exact
+   two-group loop are unchanged. */
 .offers-ticker.top-ticker{
   position:relative;
   perspective:720px;
   background:
     linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),
     linear-gradient(90deg,#052e22,#0a5c46 32%,#0b3b5c 68%,#052e22);
+  color:#fff;
+  padding:9px 0;
+  border-top:1px solid rgba(255,255,255,.16);
+  border-bottom:1px solid rgba(255,255,255,.16);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.5),inset 0 14px 22px rgba(255,255,255,.1),inset 0 -16px 24px rgba(0,0,0,.38),0 10px 22px rgba(5,46,34,.3);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);
 }
 .offers-ticker.top-ticker::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
   background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.14) 45%,transparent 60%);
 }
 .offers-ticker.top-ticker .ticker-track,.offers-ticker.top-ticker .ticker-group{transform-style:preserve-3d}
-.ticker-pill{
-  position:relative;overflow:hidden;
-  transform:rotateX(9deg);
-  background:linear-gradient(165deg,rgba(255,255,255,.38),rgba(255,255,255,.1) 45%,rgba(0,0,0,.16) 100%);
-  border:1px solid rgba(255,255,255,.5);
-  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -9px 13px rgba(0,0,0,.32),inset 0 10px 14px rgba(255,255,255,.16),0 7px 14px rgba(0,0,0,.38),0 2px 4px rgba(0,0,0,.3);
+.offers-ticker.top-ticker .ticker-group{gap:30px;padding-right:30px;align-items:center}
+.ticker-item{
+  --ticker-accent:#ffd166;
+  display:inline-flex;align-items:center;gap:8px;direction:rtl;white-space:nowrap;
+  font-family:var(--font-family);font-weight:700;line-height:1.6;color:#fff;
+  text-shadow:0 1px 0 rgba(255,255,255,.18),0 2px 3px rgba(0,0,0,.45);
 }
-.ticker-pill::after{
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
-  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.06) 48%,transparent 55%);
+.ticker-item::after{
+  content:"✦";color:var(--ticker-accent);opacity:.85;font-size:.68em;margin-right:12px;
+  text-shadow:0 0 8px var(--ticker-accent),0 1px 2px rgba(0,0,0,.45);
 }
-.ticker-pill>*{position:relative;z-index:1}
 .ticker-dot{
-  background:radial-gradient(circle at 32% 28%,#fff 0%,var(--pill-accent) 46%,rgba(0,0,0,.45) 135%);
-  box-shadow:0 0 10px var(--pill-accent),0 2px 4px rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.35);
+  flex:0 0 auto;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fff 0%,var(--ticker-accent) 46%,rgba(0,0,0,.45) 135%);
+  box-shadow:0 0 10px var(--ticker-accent),0 2px 4px rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.35);
 }
-.ticker-price{text-shadow:0 0 10px color-mix(in srgb,var(--pill-accent) 65%,transparent),0 1px 2px rgba(0,0,0,.45)}
+.ticker-name{font-weight:800}
+.ticker-sep{opacity:.55;font-weight:400}
+.ticker-price{color:var(--ticker-accent);font-weight:900;text-shadow:0 0 10px color-mix(in srgb,var(--ticker-accent) 65%,transparent),0 1px 2px rgba(0,0,0,.45)}
+.ticker-item-note{--ticker-accent:#ffd166}
+@media(hover:hover){.offers-ticker.top-ticker:hover .ticker-track{animation-play-state:paused}}
 html[data-color-theme="blue"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#082f5c,#0b4f8c 35%,#1b6ac9 70%,#082f5c)}
 html[data-color-theme="purple"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#2e1065,#4c1d95 35%,#7c3aed 70%,#2e1065)}
 html[data-color-theme="orange"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#571f04,#9a3412 35%,#ea580c 70%,#571f04)}
 html[data-color-theme="pink"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#500724,#831843 35%,#db2777 70%,#500724)}
-html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 42%,rgba(0,0,0,.5)),linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important}
-html[data-theme="dark"] .ticker-pill{background:linear-gradient(165deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 45%,rgba(255,77,77,.14) 100%);border-color:rgba(255,255,255,.42)}
-@media(prefers-reduced-motion:reduce){.ticker-pill{transform:none}}
+html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 42%,rgba(0,0,0,.5)),linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important;border-top-color:rgba(255,77,77,.35);border-bottom-color:rgba(255,77,77,.35);color:#fff!important}
