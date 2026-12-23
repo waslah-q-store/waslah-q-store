@@ -38,3 +38,41 @@ where not exists (
   select 1 from public.products
   where operator = 'Devices' and name = 'Xbox One S 1 تيرا'
 );
+
+-- أجهزة رسيفر GAZAL: بيع الجهاز فقط بمواصفاته التقنية، دون أي اشتراكات.
+insert into public.products
+  (name, operator, category, price, compare_at, stock, track_stock, status,
+   description, features, details, image_url, featured, sort_order)
+select v.name, 'Devices', 'رسيفرات', v.price, null, 10, true, 'published',
+  v.description, v.features, 'البيع للجهاز فقط.', v.image_url, false, v.sort_order
+from (values
+  ('GAZAL Linux Turbo 2027', 650, 'رسيفر GAZAL Linux Turbo 2027 بدقة 4K ووايرس داخلي ونظام لينكس، مع ريموتين هدية. البيع للجهاز فقط.', '4K Ultra HD
+وايرس داخلي 5G
+نظام لينكس
+ريموتان هدية', 'https://i.ibb.co/NnSSzQkM/gazal-linux-turbo.jpg', 2),
+  ('GAZAL 3030 Forever Super', 450, 'رسيفر GAZAL 3030 Forever Super برام 2 جيجا ووايرس داخلي وبلوتوث وفلاش 16MB ويوتيوب وقرآن كريم. البيع للجهاز فقط.', 'رام 2 جيجا
+وايرس داخلي 5G
+بلوتوث
+فلاش 16MB
+يوتيوب وقرآن كريم', 'https://i.ibb.co/TDZC7Kxy/gazal-3030.jpg', 3),
+  ('GAZAL 8080 Forever Super', 500, 'رسيفر GAZAL 8080 Forever Super برام 4 جيجا ودقة 4K ووايرس داخلي ويوتيوب وقرآن كريم. البيع للجهاز فقط.', 'رام 4 جيجا
+4K Ultra HD
+وايرس داخلي 5G
+يوتيوب وقرآن كريم', 'https://i.ibb.co/9k8L87d1/gazal-8080.jpg', 4),
+  ('GAZAL 5050 Super', 299, 'رسيفر GAZAL 5050 Super مع يوتيوب وقرآن كريم. البيع للجهاز فقط.', 'يوتيوب وقرآن كريم', 'https://i.ibb.co/PG6YFsr9/gazal-5050.jpg', 5),
+  ('GAZAL 3737 Forever Super', 350, 'رسيفر GAZAL 3737 Forever Super بوايرس داخلي ويوتيوب وقرآن كريم. البيع للجهاز فقط.', 'وايرس داخلي 5G
+يوتيوب وقرآن كريم', 'https://i.ibb.co/S4fctX8Q/gazal-3737.jpg', 6),
+  ('GAZAL 1000 Super 8K', 600, 'جهاز GAZAL 1000 Super 8K بأندرويد 11 ورام 8GB وذاكرة 64GB ومعالج RK3566 وواي فاي 2.4/5G ومنفذ USB 3.0، شامل التوصيل. البيع للجهاز فقط.', 'أندرويد 11
+رام 8GB
+ذاكرة 64GB
+معالج RK3566
+واي فاي 2.4/5G
+USB 3.0
+شامل التوصيل', 'https://i.ibb.co/C3GpY3YR/gazal-1000.jpg', 7),
+  ('GAZAL IP4K', 450, 'رسيفر GAZAL IP4K مع ريموتين، شامل التوصيل. البيع للجهاز فقط.', 'ريموتان
+شامل التوصيل', 'https://i.ibb.co/Ngg8SzpV/gazal-ip4k.jpg', 8)
+) as v(name, price, description, features, image_url, sort_order)
+where not exists (
+  select 1 from public.products p
+  where p.operator = 'Devices' and p.name = v.name
+);
