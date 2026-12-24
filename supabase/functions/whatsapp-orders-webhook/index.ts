@@ -369,6 +369,13 @@ export function createHandler(deps: HandlerDependencies = {}) {
       return ignored("event_type");
     }
 
+    // Never act on a stale queued webhook (e.g. a backlog delivered after
+    // fixing auth): only messages from the last 10 minutes are processed.
+    const sentAt = Number(payload.timestamp || 0) * 1000;
+    if (sentAt && Date.now() - sentAt > 10 * 60 * 1000) {
+      return ignored("stale_message");
+    }
+
     const senderData = (payload.senderData || {}) as JsonRecord;
     const chatId = String(senderData.chatId || "");
     // Private customer chat: free AI reply trial. Groups keep the existing
