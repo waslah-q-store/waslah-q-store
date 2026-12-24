@@ -18,4 +18,4 @@ jobs:
       - name: Deploy whatsapp-orders-webhook Edge Function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy whatsapp-orders-webhook --project-ref sbjmttpfektszhdmsgoy --no-verify-jwt
+        run: supabase functions deploy whatsapp-orders-webhook --remote=sbjmttpfektszhdmsgoy --no-verify-jwt --yes
