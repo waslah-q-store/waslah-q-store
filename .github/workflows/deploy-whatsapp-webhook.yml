@@ -1,0 +1,21 @@
+name: Deploy Waslah Q WhatsApp webhook
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - supabase/functions/whatsapp-orders-webhook/index.ts
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy whatsapp-orders-webhook Edge Function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy whatsapp-orders-webhook --project-ref sbjmttpfektszhdmsgoy --no-verify-jwt
