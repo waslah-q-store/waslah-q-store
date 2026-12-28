@@ -76,3 +76,46 @@ where not exists (
   select 1 from public.products p
   where p.operator = 'Devices' and p.name = v.name
 );
+
+-- صوت خارج الدوام على واتساب (2026-12-28): إعدادات الدوام في اللوحة،
+-- افتراضياً 09:00-22:00 بتوقيت الرياض، ومرة واحدة لكل عميل في الفترة.
+alter table public.settings
+  add column if not exists whatsapp_out_of_hours_voice_enabled boolean not null default true,
+  add column if not exists whatsapp_work_start time not null default '09:00',
+  add column if not exists whatsapp_work_end time not null default '22:00',
+  add column if not exists whatsapp_out_of_hours_voice_url text not null
+    default 'https://sbjmttpfektszhdmsgoy.supabase.co/storage/v1/object/public/waslah-audio/waslah-q-out-of-hours-voice.mp3',
+  add column if not exists whatsapp_out_of_hours_test_requested boolean not null default false;
+
+alter table public.whatsapp_ai_chats
+  add column if not exists out_of_hours_voice_period text;
+
+grant select, insert, update on public.whatsapp_ai_chats to service_role;
+grant select, insert on public.whatsapp_ai_processed to service_role;
+grant select, update on public.settings to service_role;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('waslah-audio', 'waslah-audio', true, 10485760, array['audio/mpeg', 'audio/mp3'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists waslah_audio_public_read on storage.objects;
+create policy waslah_audio_public_read on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'waslah-audio');
+
+-- سياسة رفع مؤقتة لملف الصوت وحده، تُحذف مباشرة بعد الرفع.
+drop policy if exists waslah_audio_temp_upload on storage.objects;
+create policy waslah_audio_temp_upload on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'waslah-audio' and name = 'waslah-q-out-of-hours-voice.mp3');
+create policy waslah_audio_temp_update on storage.objects
+  for update to anon, authenticated
+  using (bucket_id = 'waslah-audio' and name = 'waslah-q-out-of-hours-voice.mp3')
+  with check (bucket_id = 'waslah-audio' and name = 'waslah-q-out-of-hours-voice.mp3');
+
+update public.settings set whatsapp_out_of_hours_test_requested = true where id = 1;
+
+notify pgrst, 'reload schema';

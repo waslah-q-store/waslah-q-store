@@ -450,6 +450,28 @@ async function handlePrivateAiReply(
 export function createHandler(deps: HandlerDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
+      // One-off test requested from SQL/admin only: sends the voice to
+      // Mohammed's own number once, then clears the flag.
+      try {
+        const rows = await supabaseRest(
+          deps,
+          "settings?select=whatsapp,whatsapp_out_of_hours_voice_url,whatsapp_out_of_hours_test_requested&id=eq.1&limit=1",
+        ) as Array<JsonRecord>;
+        const row = (rows && rows[0]) || {};
+        if (row.whatsapp_out_of_hours_test_requested === true) {
+          await supabaseRest(deps, "settings?id=eq.1", {
+            method: "PATCH", prefer: "return=minimal",
+            body: { whatsapp_out_of_hours_test_requested: false },
+          });
+          const digits = String(row.whatsapp || "").replace(/[^0-9]/g, "");
+          const sent = digits
+            ? await greenSendVoice(deps, `${digits}@c.us`, String(row.whatsapp_out_of_hours_voice_url || ""))
+            : false;
+          return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook", test_voice_sent: sent });
+        }
+      } catch (error) {
+        console.error("test voice error:", error);
+      }
       return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook" });
     }
     if (request.method !== "POST") return ignored("method");
