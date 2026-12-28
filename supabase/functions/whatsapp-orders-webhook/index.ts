@@ -485,23 +485,6 @@ async function handlePrivateAiReply(
 export function createHandler(deps: HandlerDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
-      // One-off test: sends the voice to Mohammed's own number only.
-      // Removed after the 2026-12-28 test.
-      const url = new URL(request.url);
-      if (url.searchParams.get("test_voice") === "38e8175ffd88617484d57922b2a902e8") {
-        try {
-          const rows = await supabaseRest(
-            deps, "settings?select=whatsapp&id=eq.1&limit=1",
-          ) as Array<JsonRecord>;
-          const digits = String(((rows && rows[0]) || {}).whatsapp || "").replace(/[^0-9]/g, "");
-          const voiceUrl = await ensureVoiceUploaded(deps);
-          const sent = digits ? await greenSendVoice(deps, `${digits}@c.us`, voiceUrl) : false;
-          return jsonResponse(200, { ok: true, test_voice_sent: sent, voice_url: voiceUrl });
-        } catch (error) {
-          console.error("test voice error:", error);
-          return jsonResponse(200, { ok: false, test_voice_sent: false });
-        }
-      }
       return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook" });
     }
     if (request.method !== "POST") return ignored("method");
