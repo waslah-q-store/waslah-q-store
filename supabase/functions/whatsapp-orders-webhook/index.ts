@@ -605,6 +605,29 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
     "whatsapp_ai_chats?select=chat_id,opted_out,reply_times,updated_at&order=updated_at.desc&limit=20"); }
   catch (e) { out.chatsError = String(e).slice(0, 300); }
 
+  if (action === "send-voice-test" || action === "clear-claim" || action === "reset-optout") {
+    const chatId = url.searchParams.get("chatId") || "";
+    if (action === "send-voice-test") {
+      out.sendVoiceTest = chatId
+        ? await greenSendVoice(deps, chatId, await ensureVoiceUploaded(deps))
+        : "no_chatId";
+    } else if (action === "clear-claim") {
+      const period = url.searchParams.get("period") || "";
+      try {
+        await supabaseRest(deps,
+          `whatsapp_ai_processed?id_message=eq.${encodeURIComponent(`voice:${chatId}:${period}`)}`,
+          { method: "DELETE", prefer: "return=minimal" });
+        out.clearClaim = "done";
+      } catch (e) { out.clearClaimError = String(e).slice(0, 300); }
+    } else {
+      try {
+        await supabaseRest(deps, `whatsapp_ai_chats?chat_id=eq.${encodeURIComponent(chatId)}`,
+          { method: "PATCH", prefer: "return=minimal", body: { opted_out: false } });
+        out.resetOptout = "done";
+      } catch (e) { out.resetOptoutError = String(e).slice(0, 300); }
+    }
+    return jsonResponse(200, out);
+  }
   if ((url.searchParams.get("part") || "") === "basic" && !action) return jsonResponse(200, out);
   out.stage = "green-settings";
   const settingsRes = await greenGet(deps, "getSettings") as JsonRecord;
