@@ -631,7 +631,16 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
   }
   if (action === "send-voice-test") {
     const chatId = url.searchParams.get("chatId") || "";
-    out.sendVoiceTest = chatId ? await greenSendVoice(deps, chatId, VOICE_PUBLIC_URL) : "no_chatId";
+    if (chatId) {
+      const { apiUrl, idInstance, token } = await greenCredentials(deps);
+      const fetchFn = deps.fetchFn || fetch;
+      const res = await fetchWithTimeout(
+        `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}/sendFileByUrl/${token}`,
+        { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatId, urlFile: VOICE_PUBLIC_URL, fileName: VOICE_FILE_NAME }) },
+        30000, fetchFn);
+      out.sendVoiceTest = { status: res.status, body: (await res.text()).slice(0, 500) };
+    } else out.sendVoiceTest = "no_chatId";
   }
   return jsonResponse(200, out);
 }
