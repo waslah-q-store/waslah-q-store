@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261229-no-zoom-1';
+const WASLAH_BUILD_VERSION = '20261229-shiny-icon-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -863,7 +863,7 @@ function headerHtml() {
     <header class="header ref-header">
       <div class="header-inner">
         <button class="brand" data-action="nav" data-view="home" aria-label="الرئيسية">
-          <span class="brand-mark" aria-hidden="true">Q</span>
+          <img class="brand-mark" src="public/assets/waslah-q-icon.svg?v=20261229-shiny-icon-1" alt="" aria-hidden="true">
           <span class="brand-text">
             <span class="logo">${storeName}</span>
             <span class="slogan">${esc(s.slogan || '')}</span>

@@ -2179,3 +2179,7 @@ html[data-theme="dark"] .pro-ticker .ticker-card{background:#1c1c24;box-shadow:n
    16px so iPhone does not auto-zoom when it is tapped. */
 html,body{touch-action:pan-x pan-y}
 .ref-search input{font-size:16px}
+
+/* ===== shiny store icon (owner request 2026-12-29) ===== */
+.ref-header .brand-mark{object-fit:cover;border-radius:12px;background:#043d2a;padding:0;box-shadow:0 8px 18px rgba(8,127,91,.38),inset 0 1px 2px rgba(255,255,255,.6)}
+.splash-ring img{border-radius:24%;object-fit:cover;background:#043d2a}
