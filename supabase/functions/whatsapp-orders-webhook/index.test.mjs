@@ -179,7 +179,7 @@ assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 9, 0), '06:00', '12:00'), n
 assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 2, 59), '06:00', '12:00'), null); // 05:59 Riyadh
 
 
-// Out-of-hours voice sent once per period, AI reply still follows.
+// Out-of-hours voice cancelled by Mohammed 2026-12-28: never sent, AI reply still follows.
 {
   const calls = [];
   const voiceEnv = (name) => ({
@@ -235,13 +235,9 @@ assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 2, 59), '06:00', '12:00'), 
   });
   let body = await (await handler(priv('V1'))).json();
   assert.equal(body.ai_reply, 'sent');
-  assert.equal(calls.filter((c) => c.href.includes('/sendFileByUrl/')).length, 1);
-  const voiceCall = calls.find((c) => c.href.includes('/sendFileByUrl/'));
-  assert.equal(voiceCall.body.chatId, '966555123456@c.us');
-  assert.match(voiceCall.body.urlFile, /waslah-q-out-of-hours-voice\.mp3$/);
-  // Second message in the same period: no second voice.
+  assert.equal(calls.filter((c) => c.href.includes('/sendFileByUrl/') || c.href.includes('/sendFileByUpload/')).length, 0);
   body = await (await handler(priv('V2'))).json();
   assert.equal(body.ai_reply, 'sent');
-  assert.equal(calls.filter((c) => c.href.includes('/sendFileByUrl/')).length, 1);
+  assert.equal(calls.filter((c) => c.href.includes('/sendFileByUrl/') || c.href.includes('/sendFileByUpload/')).length, 0);
 }
-console.log('out-of-hours voice tests passed');
+console.log('out-of-hours voice disabled tests passed');
