@@ -573,11 +573,13 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
   out.stage = "green-state";
   out.greenState = await greenGet(deps, "getStateInstance");
   const part = url.searchParams.get("part") || "";
-  if (part !== "basic") {
+  if (part === "incoming") {
     out.stage = "last-incoming";
-    out.lastIncoming = summarizeMessages(await greenGet(deps, "lastIncomingMessages", "?minutes=240"));
+    out.lastIncoming = summarizeMessages(await greenGet(deps, "lastIncomingMessages", "?minutes=60"));
+  }
+  if (part === "outgoing") {
     out.stage = "last-outgoing";
-    out.lastOutgoing = summarizeMessages(await greenGet(deps, "lastOutgoingMessages", "?minutes=240"));
+    out.lastOutgoing = summarizeMessages(await greenGet(deps, "lastOutgoingMessages", "?minutes=60"));
   }
 
   if (action === "fix-webhook") {
