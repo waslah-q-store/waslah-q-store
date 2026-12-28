@@ -1929,3 +1929,14 @@ html[data-theme="dark"] .nav-wave{filter:drop-shadow(0 -6px 14px rgba(0,0,0,.55)
   .floating{bottom:calc(86px + env(safe-area-inset-bottom))!important}
   .ai-chat-launcher{bottom:calc(144px + env(safe-area-inset-bottom))!important}
   .compare-tray{bottom:calc(84px + env(safe-area-inset-bottom))!important}}
+
+
+/* WhatsApp + AI: small round buttons stacked above the fixed bottom bar
+   (owner request 2026-12-28), icon only, inside the safe area. */
+.floating{inset-inline-end:max(12px,env(safe-area-inset-right))!important;bottom:calc(88px + env(safe-area-inset-bottom))!important}
+.floating a{width:46px!important;height:46px!important;min-height:46px!important;padding:0!important;border-radius:50%!important;gap:0!important;font-size:21px!important}
+.floating a>span:last-child{display:none!important}
+.ai-chat-launcher{inset-inline-end:max(12px,env(safe-area-inset-right))!important;bottom:calc(142px + env(safe-area-inset-bottom))!important;width:46px!important;height:46px!important;min-height:46px!important;padding:0!important;border-radius:50%!important;gap:0!important;justify-content:center!important}
+.ai-chat-launcher>span:last-child{display:none!important}
+.ai-chat-launcher-icon{font-size:13px!important;font-weight:900;white-space:nowrap}
+body.kb-open .floating,body.kb-open .ai-chat-launcher{display:none!important}

@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-fixed-headers-1';
+const WASLAH_BUILD_VERSION = '20261228-fixed-headers-2';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
