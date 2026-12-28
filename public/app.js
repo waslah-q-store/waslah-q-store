@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-alqaim-header-1';
+const WASLAH_BUILD_VERSION = '20261228-alqaim-header-2';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -884,7 +884,7 @@ function bottomNavHtml() {
     account: svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/>'),
     home: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 21 11h-2.6v9.2h-4.8v-5.6h-3.2v5.6H5.6V11H3z"/></svg>'
   };
-  const activeKey = ({ cart:'cart', offers:'offers', request:'coverage', home:'home', myorders:'orders', account:'account' })[state.view] || 'home';
+  const activeKey = ({ cart:'cart', offers:'offers', request:'home', home:'home', myorders:'orders', account:'account' })[state.view] || 'home';
   const item = (key, attrs, label) => `
     <button class="nav-btn ${activeKey === key ? 'active' : ''}" data-nav-key="${key}" ${attrs} aria-current="${activeKey === key ? 'page' : 'false'}">
       <span class="nav-icon">${icons[key]}</span><span class="nav-label">${label}</span>
@@ -895,7 +895,6 @@ function bottomNavHtml() {
     <span class="nav-bubble" aria-hidden="true"><span class="nav-bubble-icon">${icons[activeKey]}</span></span>
     ${item('cart', 'data-action="nav" data-view="cart"', 'السلة')}
     ${item('offers', 'data-action="nav" data-view="offers"', 'العروض')}
-    ${item('coverage', 'data-action="open-request" data-type="coverage"', 'التغطية')}
     ${item('home', 'data-action="nav" data-view="home"', 'الرئيسية')}
     ${item('orders', 'data-action="nav" data-view="myorders"', 'طلباتي')}
     ${item('account', 'data-action="account-menu"', 'حسابي')}
