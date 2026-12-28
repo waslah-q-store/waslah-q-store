@@ -2109,3 +2109,39 @@ html[data-theme="dark"] .cat-item .cat-circle.has-logo{border-color:#23232b}
 html[data-theme="dark"] .cat-item.active .cat-circle.has-logo{
   box-shadow:0 0 0 2.5px #ff4d4d,0 16px 26px rgba(255,77,77,.35),
     inset 0 2px 3px rgba(255,255,255,.9)}
+
+/* ===== Small slim ticker (owner request 2026-12-28) =====
+   Thin strip: small circular company logo + offer name/price only. */
+.offers-ticker.top-ticker.pro-ticker{padding:5px 0 6px}
+.pro-ticker .ticker-group{gap:8px;padding-right:8px;align-items:center}
+.ticker-card{
+  width:auto;max-width:78vw;min-height:0;padding:4px 10px 4px 8px;gap:7px;
+  border-radius:999px;box-shadow:0 4px 10px rgba(0,35,24,.18),inset 0 1px 0 #fff;
+}
+.ticker-card::before{display:none}
+.ticker-logo{
+  flex:0 0 28px;width:28px;height:28px;border-radius:50%;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.9),0 3px 6px rgba(16,42,67,.18);
+}
+.ticker-logo img{padding:3px;border-radius:50%}
+.ticker-logo[data-operator="Salam"]{background:#045c3f}
+.ticker-logo[data-operator="Salam"] img{background:transparent}
+.ticker-logo-glyph{font-size:calc(9px * var(--font-scale,1))}
+.ticker-copy{display:flex;align-items:center;gap:6px;min-width:0}
+.pro-ticker .ticker-name{
+  font-size:calc(11.5px * var(--font-scale,1));line-height:1.35;white-space:nowrap;
+  display:block;overflow:hidden;text-overflow:ellipsis;max-width:44vw;
+}
+.pro-ticker .ticker-price{
+  font-size:calc(11.5px * var(--font-scale,1));line-height:1.35;white-space:nowrap;flex:0 0 auto;
+}
+.ticker-card-note{width:auto;max-width:84vw}
+.ticker-note-icon{flex:0 0 28px;width:28px;height:28px;font-size:13px}
+.ticker-note-text{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;max-width:64vw}
+.ticker-fade{width:20px}
+@media(max-width:480px){
+  .offers-ticker.top-ticker.pro-ticker{padding:5px 0 6px}
+  .ticker-card{width:auto;min-height:0;padding:4px 9px 4px 7px;border-radius:999px;gap:6px}
+  .ticker-logo{flex-basis:26px;width:26px;height:26px}
+  .ticker-fade{width:16px}
+}

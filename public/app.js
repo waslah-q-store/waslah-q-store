@@ -1265,11 +1265,9 @@ function tickerHtml(){
     return `<button type="button" class="ticker-card" style="--ticker-accent:${accents[pr.operator]||'#067a54'};--ticker-pastel:${pastels[pr.operator]||'#e6fcf5'}" data-action="detail-product" data-id="${pr.id}" ${duplicate?'tabindex="-1" aria-hidden="true"':`aria-label="تفاصيل ${esc(pr.name)}"`}>
       <span class="ticker-logo" data-operator="${pr.operator}">${logo}</span>
       <span class="ticker-copy">
-        <span class="ticker-operator">${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}</span>
         <span class="ticker-name">${esc(pr.name)}</span>
-        <span class="ticker-price">${esc(price.main)}${price.sub?`<small>${esc(price.sub)}</small>`:''}</span>
+        <span class="ticker-price">${esc(price.main)}</span>
       </span>
-      <span class="ticker-cta">التفاصيل<span aria-hidden="true">‹</span></span>
     </button>`;
   };
   const products=homeOrderedProducts();
@@ -1277,7 +1275,7 @@ function tickerHtml(){
   const buildCopy=(duplicate)=>{
     const offers=products.map(pr=>card(pr,duplicate));
     const sequence=text
-      ? [`<span class="ticker-card ticker-card-note" ${duplicate?'aria-hidden="true"':''}><span class="ticker-note-icon" aria-hidden="true">✦</span><span class="ticker-copy"><span class="ticker-operator">وصلة Q</span><span class="ticker-name ticker-note-text">${esc(text)}</span></span></span>`,...offers]
+      ? [`<span class="ticker-card ticker-card-note" ${duplicate?'aria-hidden="true"':''}><span class="ticker-note-icon" aria-hidden="true">✦</span><span class="ticker-copy"><span class="ticker-name ticker-note-text">${esc(text)}</span></span></span>`,...offers]
       : offers;
     // The track moves rightward (animation-direction:reverse), so new
     // cards enter from the left in home sequence. Two identical groups
