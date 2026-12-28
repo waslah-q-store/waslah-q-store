@@ -531,6 +531,7 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
       geminiSet: Boolean(envValue(deps, "GEMINI_API_KEY")),
       groupIdSet: Boolean(envValue(deps, "WHATSAPP_ORDERS_GROUP_ID")),
     } };
+  out.stage = "settings";
   try {
     out.settings = await supabaseRest(deps,
       "settings?select=whatsapp_ai_enabled,whatsapp,whatsapp_out_of_hours_voice_enabled,whatsapp_work_start,whatsapp_work_end,whatsapp_out_of_hours_voice_url&id=eq.1&limit=1");
@@ -540,13 +541,16 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
       "settings?select=whatsapp_ai_enabled,whatsapp&id=eq.1&limit=1"); }
     catch (e2) { out.settingsFallbackError = String(e2).slice(0, 300); }
   }
+  out.stage = "processed";
   try { out.processed = await supabaseRest(deps,
     "whatsapp_ai_processed?select=id_message,created_at&order=created_at.desc&limit=40"); }
   catch (e) { out.processedError = String(e).slice(0, 300); }
+  out.stage = "chats";
   try { out.chats = await supabaseRest(deps,
     "whatsapp_ai_chats?select=chat_id,opted_out,reply_times,updated_at&order=updated_at.desc&limit=20"); }
   catch (e) { out.chatsError = String(e).slice(0, 300); }
 
+  out.stage = "green-settings";
   const settingsRes = await greenGet(deps, "getSettings") as JsonRecord;
   const gs = (settingsRes.body || {}) as JsonRecord;
   const envToken = envValue(deps, "WHATSAPP_WEBHOOK_TOKEN");
@@ -566,9 +570,15 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
     markIncomingMessagesReaded: gs.markIncomingMessagesReaded,
     markIncomingMessagesReadedOnReply: gs.markIncomingMessagesReadedOnReply,
   };
+  out.stage = "green-state";
   out.greenState = await greenGet(deps, "getStateInstance");
-  out.lastIncoming = summarizeMessages(await greenGet(deps, "lastIncomingMessages", "?minutes=240"));
-  out.lastOutgoing = summarizeMessages(await greenGet(deps, "lastOutgoingMessages", "?minutes=240"));
+  const part = url.searchParams.get("part") || "";
+  if (part !== "basic") {
+    out.stage = "last-incoming";
+    out.lastIncoming = summarizeMessages(await greenGet(deps, "lastIncomingMessages", "?minutes=240"));
+    out.stage = "last-outgoing";
+    out.lastOutgoing = summarizeMessages(await greenGet(deps, "lastOutgoingMessages", "?minutes=240"));
+  }
 
   if (action === "fix-webhook") {
     const { apiUrl, idInstance, token } = await greenCredentials(deps);
@@ -627,7 +637,10 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
 export function createHandler(deps: HandlerDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
-      if (await diagAuthorized(request)) return await handleDiag(deps, request);
+      if (await diagAuthorized(request)) {
+        try { return await handleDiag(deps, request); }
+        catch (error) { return jsonResponse(200, { ok: false, diagError: String(error).slice(0, 500) }); }
+      }
       return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook" });
     }
     if (request.method !== "POST") return ignored("method");
