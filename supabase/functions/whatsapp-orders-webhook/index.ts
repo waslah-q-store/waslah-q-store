@@ -482,9 +482,60 @@ async function handlePrivateAiReply(
     : reply);
 }
 
+// TEMP-DIAG-2026-12-28: one-off diagnosis, removed after use.
+async function handleDiag(deps: HandlerDependencies): Promise<Response> {
+  const out: JsonRecord = { now_iso: new Date().toISOString() };
+  out.env_present = {
+    webhook_token: Boolean(envValue(deps, "WHATSAPP_WEBHOOK_TOKEN")),
+    gemini: Boolean(envValue(deps, "GEMINI_API_KEY")),
+    green_env: Boolean(envValue(deps, "GREEN_API_TOKEN")),
+    orders_group: envValue(deps, "WHATSAPP_ORDERS_GROUP_ID") || null,
+  };
+  try {
+    out.settings = await supabaseRest(deps, "settings?select=*&id=eq.1&limit=1");
+  } catch (e) { out.settings_error = String(e).slice(0, 300); }
+  try {
+    out.processed_recent = await supabaseRest(
+      deps, "whatsapp_ai_processed?select=id_message,created_at&order=created_at.desc&limit=30");
+  } catch (e) { out.processed_error = String(e).slice(0, 300); }
+  try {
+    out.chats_recent = await supabaseRest(
+      deps, "whatsapp_ai_chats?select=chat_id,opted_out,reply_times,updated_at&order=updated_at.desc&limit=30");
+  } catch (e) { out.chats_error = String(e).slice(0, 300); }
+  try {
+    const { apiUrl, idInstance, token } = await greenCredentials(deps);
+    const fetchFn = deps.fetchFn || fetch;
+    const base = `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}`;
+    const settingsRes = await fetchWithTimeout(`${base}/getSettings/${token}`, {}, 15000, fetchFn);
+    const gs = await settingsRes.json().catch(() => ({})) as JsonRecord;
+    out.green_settings_status = settingsRes.status;
+    out.green_settings = {
+      wid: gs.wid || null,
+      webhookUrl: String(gs.webhookUrl || "").split("?")[0],
+      webhookUrl_has_query: String(gs.webhookUrl || "").includes("?"),
+      webhookUrlToken_present: Boolean(gs.webhookUrlToken),
+      incomingWebhook: gs.incomingWebhook ?? null,
+      outgoingWebhook: gs.outgoingWebhook ?? null,
+      outgoingMessageWebhook: gs.outgoingMessageWebhook ?? null,
+      outgoingAPIMessageWebhook: gs.outgoingAPIMessageWebhook ?? null,
+      stateWebhook: gs.stateWebhook ?? null,
+      deviceWebhook: gs.deviceWebhook ?? null,
+      markIncomingMessagesReaded: gs.markIncomingMessagesReaded ?? null,
+      delaySendMessagesMilliseconds: gs.delaySendMessagesMilliseconds ?? null,
+    };
+    const stateRes = await fetchWithTimeout(`${base}/getStateInstance/${token}`, {}, 15000, fetchFn);
+    out.green_state = await stateRes.json().catch(() => ({}));
+  } catch (e) { out.green_error = String(e).slice(0, 300); }
+  return jsonResponse(200, out);
+}
+
 export function createHandler(deps: HandlerDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
+      const diag = new URL(request.url).searchParams.get("diag") || "";
+      if (diag && tokenMatches("992b0f1c0fcead086042e86f34cf2db2", diag)) {
+        return await handleDiag(deps);
+      }
       return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook" });
     }
     if (request.method !== "POST") return ignored("method");
