@@ -1930,7 +1930,7 @@ function adminRequestsHtml(db) {
       <strong>#${r.id} · ${esc(r.customerName)}</strong>
       <span class="pill ${r.status === 'new' ? 'amber' : r.status === 'cancelled' ? 'red' : ''}">${REQUEST_STATUSES[r.status] || r.status}</span>
       <div class="stock">${r.type === 'order' ? 'طلب شراء' : 'فحص تغطية'} · ${esc(r.phone)} · ${esc(r.city)} ${esc(r.district || '')}</div>
-      <div>${esc(r.productName || r.offerTitle || OPERATOR_LABELS[r.operator] || '')}${r.total ? ` · المجموع ${money(r.total)}` : ''}</div>
+      <div>${esc(r.productName || r.offerTitle || (String(r.message || '').startsWith('الشركة: غير محددة') ? 'شركة غير محددة — يريد مقارنة' : OPERATOR_LABELS[r.operator]) || '')}${r.total ? ` · المجموع ${money(r.total)}` : ''}</div>
       ${Array.isArray(r.items) && r.items.length ? `<div class="stock">${r.items.map((i) => `${esc(i.name)} × ${i.quantity}`).join('، ')}</div>` : ''}
       ${r.message ? `<div class="detail-box">${esc(r.message)}</div>` : ''}
       <div class="stock">${new Date(r.createdAt).toLocaleString('en-US')}</div>
