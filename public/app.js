@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-smooth-ticker-1';
+const WASLAH_BUILD_VERSION = '20261229-customer-browse-alert-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -509,6 +509,24 @@ function customerRpcError(error, fallback) {
   }
   if (/[\u0600-\u06FF]/.test(message)) return message;
   return fallback;
+}
+// إشعار صاحب المتجر: أول عرض يفتحه عميل مسجل حديثاً يُسجَّل مرة واحدة
+// في الخادم (خلال 72 ساعة من التسجيل فقط)، دون أي بيانات إضافية.
+function trackCustomerOfferView(kind, id) {
+  try {
+    if (!SUPABASE_CONFIGURED || !state.customerAuthenticated || !state.customerSessionToken) return;
+    const key = 'waslahOfferViewTracked';
+    if (sessionStorage.getItem(key) === '1') return;
+    sessionStorage.setItem(key, '1');
+    sbFetch('/rest/v1/rpc/record_customer_offer_view', {
+      method: 'POST',
+      body: {
+        p_session_token: state.customerSessionToken,
+        p_product_id: kind === 'product' ? Number(id) : null,
+        p_offer_id: kind === 'offer' ? Number(id) : null
+      }
+    }).catch(() => {});
+  } catch {}
 }
 async function validateCustomerSession() {
   state.customerAuthenticated = false;
@@ -3577,6 +3595,7 @@ document.addEventListener('click', async (event) => {
     if (product) {
       state.detail = { kind: 'product', id: product.id, item: product };
       state.view = 'detail';
+      trackCustomerOfferView('product', product.id);
       render(); window.scrollTo({ top: 0 });
     } else if (banner) {
       const link = safeBannerLink(banner.linkUrl);
@@ -3627,12 +3646,14 @@ document.addEventListener('click', async (event) => {
     const item = state.products.find((p) => p.id === id);
     state.detail = { kind: 'product', id, item };
     state.view = 'detail';
+    trackCustomerOfferView('product', id);
     history.pushState(null,'','#product-'+id);
     render(); window.scrollTo({ top: 0 });
   } else if (action === 'detail-offer') {
     const item = state.offers.find((o) => o.id === id);
     state.detail = { kind: 'offer', id, item };
     state.view = 'detail';
+    trackCustomerOfferView('offer', id);
     history.pushState(null,'','#offer-'+id);
     render(); window.scrollTo({ top: 0 });
   } else if (action === 'back') {
@@ -3722,7 +3743,7 @@ document.addEventListener('keydown', (event) => {
   render();
 })();
 
-function openDetailFromHash(){const m=/^#(product|offer)-(\d+)$/.exec(location.hash);if(!m)return false;const id=Number(m[2]);const item=m[1]==='product'?state.products.find(p=>p.id===id):state.offers.find(o=>o.id===id);if(!item)return false;state.detail={kind:m[1],id,item};state.view='detail';render();window.scrollTo({top:0});return true}
+function openDetailFromHash(){const m=/^#(product|offer)-(\d+)$/.exec(location.hash);if(!m)return false;const id=Number(m[2]);const item=m[1]==='product'?state.products.find(p=>p.id===id):state.offers.find(o=>o.id===id);if(!item)return false;state.detail={kind:m[1],id,item};state.view='detail';trackCustomerOfferView(m[1],id);render();window.scrollTo({top:0});return true}
 window.addEventListener('hashchange',()=>{if(location.hash==='#waslah-control'){state.view='admin';state.detail=null;render();window.scrollTo({top:0});}else if(!openDetailFromHash()&&state.view==='detail'){state.view='home';state.detail=null;render();}});
 setTimeout(openDetailFromHash,1200);
 setInterval(async () => {
