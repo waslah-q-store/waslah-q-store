@@ -1671,3 +1671,53 @@ html[data-color-theme="purple"] .offers-ticker.top-ticker{background:linear-grad
 html[data-color-theme="orange"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#571f04,#9a3412 35%,#ea580c 70%,#571f04)}
 html[data-color-theme="pink"] .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(0,0,0,.28)),linear-gradient(90deg,#500724,#831843 35%,#db2777 70%,#500724)}
 html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 42%,rgba(0,0,0,.5)),linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important;border-top-color:rgba(255,77,77,.35);border-bottom-color:rgba(255,77,77,.35);color:#fff!important}
+
+/* ===== Top-5 storefront improvements (2026-12-28) ===== */
+.decision-hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#0a9d6c,#067a54 55%,#045c3a);color:#fff;padding:22px;margin:12px 0 14px;box-shadow:0 14px 30px rgba(6,122,84,.25)}
+.decision-hero::before{content:"";position:absolute;inset:-40% auto auto -10%;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 65%);pointer-events:none}
+.decision-hero h1{margin:0 0 8px;font-size:calc(clamp(20px,5.6vw,27px) * var(--font-scale,1));line-height:1.4;position:relative}
+.decision-hero p{margin:0 0 14px;opacity:.95;line-height:1.7;font-size:calc(13.5px * var(--font-scale,1));position:relative}
+.decision-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative}
+.decision-btn{flex:1 1 140px;min-height:50px;display:inline-flex;align-items:center;justify-content:center;font-size:calc(15px * var(--font-scale,1));font-weight:900;border-radius:999px;text-decoration:none}
+.decision-hero .decision-btn.primary{background:#fff;color:#067a54;border:0}
+.decision-wa{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.75)}
+.decision-note{margin:12px 0 0!important;font-size:calc(12px * var(--font-scale,1))!important;opacity:.9}
+.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));width:min(600px,calc(100% - 14px))}
+.bottom-nav .nav-label{white-space:nowrap}
+.price-sub{display:block;color:var(--muted);font-size:calc(11px * var(--font-scale,1));line-height:1.5;font-weight:700}
+.term-chips{display:flex;flex-wrap:wrap;gap:5px}
+.term-chips span{background:#e6fcf5;color:#065f46;border:1px solid #b8ecd9;border-radius:999px;padding:2px 8px;font-size:calc(10.5px * var(--font-scale,1));line-height:1.5;font-weight:800}
+html[data-theme="dark"] .term-chips span{background:rgba(255,77,77,.12);color:#ffb3ab;border-color:rgba(255,77,77,.35)}
+.compare-btn.active{background:#e6fcf5;color:#067a54;border-color:#0a9d6c}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin:10px 0}
+.filter-field{display:grid;gap:4px;font-size:calc(11.5px * var(--font-scale,1));font-weight:850;color:var(--muted)}
+.compare-tray{position:fixed;z-index:42;inset-inline:12px;bottom:calc(86px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(16,42,67,.94);color:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 16px 38px rgba(16,42,67,.35);font-size:calc(12px * var(--font-scale,1));font-weight:800}
+.compare-tray span{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compare-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:#fff}
+.compare-table{border-collapse:collapse;width:100%;min-width:520px}
+.compare-table th,.compare-table td{padding:11px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-size:calc(12.5px * var(--font-scale,1));line-height:1.6}
+.compare-table thead th{background:#e6fcf5}
+html[data-theme="dark"] .compare-wrap{background:#141419}
+html[data-theme="dark"] .compare-table thead th{background:rgba(255,77,77,.14)}
+/* Floating contact buttons: labelled pills, inside safe area, above bottom nav */
+.floating{inset-inline-end:max(12px,env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}
+.floating a{width:auto;height:50px;border-radius:999px;padding:0 16px;gap:7px;font-size:calc(13.5px * var(--font-scale,1));font-weight:900}
+.ai-chat-launcher{inset-inline-end:max(12px,env(safe-area-inset-right))!important;bottom:calc(152px + env(safe-area-inset-bottom))!important;width:auto!important;height:50px!important;min-height:50px!important;padding:0 16px!important;border-radius:999px!important;gap:7px}
+.ai-chat-launcher>span:last-child{display:inline!important;font-size:calc(13px * var(--font-scale,1));font-weight:900}
+body.kb-open .floating,body.kb-open .ai-chat-launcher{display:none!important}
+body.ai-chat-open .floating{display:none!important}
+/* Images: contain instead of crop so banner/product text is not clipped */
+.banner-slide img{object-fit:contain;background:linear-gradient(145deg,#e6fcf5,#e7f5ff)}
+.banner-caption{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.card-media img,.detail-media img{object-fit:contain;background:linear-gradient(145deg,#f4fbf8,#eef6ff)}
+.cat-circle img{object-fit:contain;padding:6px;box-sizing:border-box;background:#fff}
+.footer-links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+@media(max-width:680px){
+  .decision-hero{padding:18px 16px;border-radius:20px}
+  .bottom-nav{padding:5px 4px}
+  .nav-btn{font-size:calc(9.5px * var(--font-scale,1));min-height:44px}
+  .nav-btn.home{width:50px;height:50px;margin-top:-18px}
+  .floating{bottom:calc(88px + env(safe-area-inset-bottom))}
+  .ai-chat-launcher{bottom:calc(146px + env(safe-area-inset-bottom))!important}
+  .compare-tray{bottom:calc(82px + env(safe-area-inset-bottom))}
+}

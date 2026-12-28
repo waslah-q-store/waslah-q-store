@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261222-devices1';
+const WASLAH_BUILD_VERSION = '20261228-top5-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -130,7 +130,7 @@ const FONT_FAMILY_VALUES = FONT_FAMILIES.map((font) => font.value);
 function seedDb() {
   const now = '2026-12-14T00:00:00.000Z';
   return {
-    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', whatsappAiEnabled: true, outOfHoursVoiceEnabled: true, workStart: '06:00', workEnd: '12:00', fontScale: 1, fontFamily: DEFAULT_FONT_FAMILY },
+    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', trust: {}, whatsappAiEnabled: true, outOfHoursVoiceEnabled: true, workStart: '06:00', workEnd: '12:00', fontScale: 1, fontFamily: DEFAULT_FONT_FAMILY },
     products: [
       { id: 1, name: 'STC', operator: 'STC', category: 'router', price: 299, compareAt: null, stock: 10, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
       { id: 2, name: 'Zain', operator: 'Zain', category: 'router', price: 239, compareAt: null, stock: 2, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
@@ -192,9 +192,15 @@ const state = {
   view: 'home',
   filter: 'all',
   query: '',
+  serviceFilter: 'all',
+  paymentFilter: 'all',
+  speedFilter: 'all',
+  budgetFilter: 'all',
+  sortBy: 'recommended',
+  compareIds: [],
   cart: loadCart(),
   detail: null,
-  requestPreset: { type: 'coverage', productId: '', offerId: '', operator: 'STC' },
+  requestPreset: { type: 'coverage', productId: '', offerId: '', operator: '' },
   adminAuthenticated: false,
   adminUser: null,
   customerAuthenticated: false,
@@ -289,6 +295,109 @@ function money(value) {
   if (value === null || value === undefined || value === '') return '';
   return `${Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} ر.س`;
 }
+
+// ===== Product meta derived only from live dashboard data (name/category/description) =====
+const INTERNET_OPERATORS = ['STC', 'Mobily', 'Zain', 'Salam'];
+function customerVisible(product) {
+  return product && product.status === 'published' && Number(product.price) > 0;
+}
+function productText(product) {
+  return [product.name, product.category, product.description, product.features, product.details].join(' ');
+}
+function productGroup(product) {
+  if (INTERNET_OPERATORS.includes(product.operator)) return 'internet';
+  if (product.operator === 'Devices') return 'devices';
+  return 'entertainment';
+}
+function productService(product) {
+  const text = productText(product);
+  if (productGroup(product) !== 'internet') return productGroup(product);
+  if (/فايبر|fiber/i.test(text)) return 'fiber';
+  return '5g';
+}
+function productPayment(product) {
+  const text = productText(product);
+  if (/مسبق(ة)? الدفع|مسبقة الدفع/.test(text)) return 'prepaid';
+  if (/مفوتر|فاتورة|عقد لمدة|عقد \d|التزام/.test(text)) return 'postpaid';
+  return 'unknown';
+}
+function productSpeed(product) {
+  const text = productText(product);
+  if (/1\s*جيجا|1000\s*ميجا/.test(text)) return 1000;
+  const matches = [...text.matchAll(/(\d{2,4})\s*(?:ميجا|ميجابت|Mbps)/gi)].map((m) => Number(m[1]));
+  const named = String(product.name || '').match(/(\d{2,4})\s*ميجا/);
+  if (named) return Number(named[1]);
+  return matches.length ? Math.max(...matches) : null;
+}
+function productDurationMonths(product) {
+  const text = productText(product);
+  const name = String(product.name || '');
+  // Duration means the price period, never the contract/commitment length.
+  let m = name.match(/(\d+)\s*(?:شهراً|شهرا|أشهر|شهر)/);
+  if (!m && (productPayment(product) === 'prepaid' || productGroup(product) === 'entertainment')) {
+    m = text.match(/(?<!عقد )لمدة\s*(\d+)\s*(?:شهراً|شهرا|أشهر|شهر)/) || text.match(/(\d+)\s*(?:شهراً|أشهر)\s*(?:بسعر|شامل)/);
+  }
+  if (m) return Number(m[1]);
+  if (/سنة|12\s*شهر/.test(name)) return 12;
+  if (/30\s*يوم|نتفلكس شهر|شاهد.*شهر/.test(text) && productGroup(product) === 'entertainment') return 1;
+  return null;
+}
+function monthlyEquivalent(product) {
+  const months = productDurationMonths(product);
+  if (months && months > 1) return Math.round((Number(product.price) / months) * 100) / 100;
+  return Number(product.price);
+}
+function descMonthlyPrice(product) {
+  const m = String(product.description || '').match(/الاشتراك الشهري[:\s]*([\d,.]+)\s*ريال/);
+  return m ? Number(m[1].replace(/,/g, '')) : null;
+}
+function priceLabel(product) {
+  const group = productGroup(product);
+  const months = productDurationMonths(product);
+  const tax = /شامل(?:ة)?\s*(?:الضريبة|ضريبة)/.test(productText(product)) ? ' شامل الضريبة' : '';
+  if (group === 'devices') return { main: money(product.price), sub: 'سعر الجهاز' };
+  if (months && months > 1) {
+    return { main: `${money(product.price)} لمدة ${months} ${months === 12 ? 'شهراً' : 'أشهر'}${tax}`,
+             sub: `يعادل ${money(monthlyEquivalent(product))}/شهر` };
+  }
+  const monthly = descMonthlyPrice(product);
+  if (monthly && monthly !== Number(product.price)) {
+    return { main: money(product.price), sub: `الاشتراك الشهري في وصف العرض: ${money(monthly)}${tax} — يُؤكَّد الفرق قبل الطلب` };
+  }
+  if (group === 'entertainment') return { main: money(product.price), sub: months === 1 ? 'لمدة شهر' : 'اشتراك' };
+  return { main: `${money(product.price)}/شهر${tax}`, sub: productPayment(product) === 'prepaid' ? 'مسبق الدفع' : (productPayment(product) === 'postpaid' ? 'مفوتر' : '') };
+}
+function productTerms(product) {
+  const text = productText(product);
+  const terms = [];
+  const add = (t) => { if (t && !terms.includes(t)) terms.push(t); };
+  let m;
+  if ((m = text.match(/عرض أول\s*(\d+)\s*أشهر\s*([\d,.]+)\s*ريالاً?\s*شهرياً/))) add(`أول ${m[1]} أشهر: ${m[2]} ر.س/شهر ثم السعر الأساسي`);
+  if ((m = text.match(/العرض لمد[ةه]\s*(\d+)\s*شهر[^.]*?(\d+)\s*ريال/))) add(`سعر العرض ${m[1]} شهراً ثم ${m[2]} ر.س`);
+  if ((m = text.match(/(?:عقد لمدة|مدة عقد الالتزام|عقد)\s*(\d+)\s*شهر/))) add(`التزام ${m[1]} شهراً`);
+  else if (/بدون التزام/.test(text)) add('بدون التزام بعقد طويل');
+  if ((m = text.match(/دفعة مقدمة\s*([\d,.]+)\s*ريال[^.]*?مستردة[^.]*/))) add(`دفعة مقدمة ${m[1]} ر.س مستردة حسب الوصف`);
+  if ((m = text.match(/تأمين\s*([\d,.]+)\s*ريالاً?[^.]*/))) add(`تأمين ${m[1]} ر.س حسب الوصف`);
+  if (/راوتر[^.]*مجان/.test(text)) add('راوتر مجاني حسب الوصف');
+  if (/تركيب[^.]*مجان|تأسيس وتركيب ومودم مجاناً/.test(text)) add('تركيب مجاني حسب الوصف');
+  if (/تجربة مجانية لمدة 48 ساعة/.test(text)) add('تجربة 48 ساعة حسب الوصف');
+  else if (/تجربة[^.]*يومين/.test(text)) add('تجربة يومين حسب الوصف');
+  if (/عميل جديد|عملاء جدد/.test(text)) add('للعملاء الجدد حسب الوصف');
+  if (/نقل الرقم|منقول|تحويل الرقم/.test(text)) add('يشمل نقل الرقم حسب الوصف');
+  if ((m = text.match(/[^.]*إلغاء[^.]*/)) && /رسوم|شرط|غرامة/.test(m[0])) add(m[0].trim().slice(0, 90));
+  return terms.slice(0, 4);
+}
+function stockLabel(product) {
+  const group = productGroup(product);
+  if (group === 'internet') return productAvailable(product) ? 'متاح للطلب بعد فحص التغطية' : 'غير متوفر حالياً';
+  if (group === 'entertainment') return productAvailable(product) ? 'متاح للطلب' : 'غير متوفر حالياً';
+  return product.trackStock ? (productAvailable(product) ? `متوفر · المخزون ${product.stock}` : 'غير متوفر حالياً') : 'متوفر';
+}
+function whatsappLink(message) {
+  const wa = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
+  return wa ? `https://wa.me/${wa}?text=${encodeURIComponent(message)}` : '';
+}
+
 function toast(message) {
   const el = document.getElementById('toast');
   el.textContent = message;
@@ -483,7 +592,7 @@ function rest(table, query = '') {
 // Row mappers: database snake_case <-> UI camelCase
 function mapSettings(r) {
   if (!r) return seedDb().settings;
-  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', whatsappAiEnabled: r.whatsapp_ai_enabled !== false, outOfHoursVoiceEnabled: r.whatsapp_out_of_hours_voice_enabled !== false, workStart: String(r.whatsapp_work_start || '06:00').slice(0,5), workEnd: String(r.whatsapp_work_end || '12:00').slice(0,5), fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '', companyLogos: r.company_logos || {} };
+  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', whatsappAiEnabled: r.whatsapp_ai_enabled !== false, outOfHoursVoiceEnabled: r.whatsapp_out_of_hours_voice_enabled !== false, workStart: String(r.whatsapp_work_start || '06:00').slice(0,5), workEnd: String(r.whatsapp_work_end || '12:00').slice(0,5), fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '', companyLogos: r.company_logos || {}, trust: (r.company_logos && r.company_logos.__trust) || {} };
 }
 function mapProduct(r) {
   return { id: r.id, name: r.name, operator: r.operator, category: r.category, price: Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), stock: r.stock, trackStock: r.track_stock, status: r.status, description: r.description || '', features: r.features || '', details: r.details || '', imageUrl: r.image_url || '', featured: r.featured, sortOrder: r.sort_order, createdAt: r.created_at, updatedAt: r.updated_at };
@@ -782,6 +891,7 @@ function bottomNavHtml() {
   return `<nav class="bottom-nav" aria-label="التنقل الرئيسي">
     ${item('cart', icons.cart, 'السلة')}
     ${item('offers', icons.offers, 'العروض')}
+    <button class="nav-btn ${state.view === 'request' ? 'active' : ''}" data-action="open-request" data-type="coverage"><span class="nav-icon">${svg('<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>')}</span><span class="nav-label">التغطية</span></button>
     <button class="nav-btn home ${state.view === 'home' ? 'active' : ''}" data-action="nav" data-view="home">
       <span class="home-circle"><span class="nav-icon">${icons.home}</span></span>
       <span class="nav-label">الرئيسية</span><span class="home-line"></span>
@@ -835,7 +945,7 @@ function accountDrawerHtml(){
 }
 
 function welcomeHtml(){
- const reg=localStorage.getItem('waslahRegistered'); if(state.view==='admin'||location.hash==='#waslah-control'||(reg==='phone')||(state.welcomeClosed&&!state.forceRegister)) return '';
+ const reg=localStorage.getItem('waslahRegistered'); if(state.view==='admin'||location.hash==='#waslah-control'||(reg==='phone')||!state.forceRegister) return '';
  const phonePart = state.welcomeStep==='code'
   ? '<form id="welcomeCodeForm" class="form-grid"><p class="sub">أرسلنا كود التحقق إلى واتساب رقمك، أدخله هنا</p><div class="field"><label>كود التحقق</label><input class="input" name="wcode" required inputmode="numeric" maxlength="6" dir="ltr" placeholder="------"></div><button class="btn primary" style="width:100%">تأكيد الكود والتسجيل</button></form>'
   : '<form id="welcomePhoneForm" class="form-grid"><div class="field"><label>رقم الهاتف</label><input class="input" name="wphone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div><button class="btn primary" style="width:100%">📱 إرسال كود واتساب والتسجيل برقم الهاتف</button></form>';
@@ -848,10 +958,9 @@ function welcomeHtml(){
 }
 
 function floatingHtml() {
-  const whatsapp = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
-  return `<div class="floating">
-    ${whatsapp ? `<a href="https://wa.me/${esc(whatsapp)}?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D9%85%D8%AA%D8%AC%D8%B1%20%D9%88%D8%B5%D9%84%D8%A9%20Q%20%F0%9F%91%8B%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B9%D8%B1%D9%88%D8%B6%20%D8%A7%D9%84%D8%A5%D9%86%D8%AA%D8%B1%D9%86%D8%AA%20%D8%A7%D9%84%D9%85%D9%86%D8%A7%D8%B3%D8%A8%D8%A9%20%D9%84%D9%85%D9%88%D9%82%D8%B9%D9%8A%D8%8C%20%D9%88%D8%A3%D9%88%D8%AF%20%D9%81%D8%AD%D8%B5%20%D8%A7%D9%84%D8%AA%D8%BA%D8%B7%D9%8A%D8%A9%20%D9%88%D8%A7%D8%AE%D8%AA%D9%8A%D8%A7%D8%B1%20%D8%A3%D9%81%D8%B6%D9%84%20%D8%B9%D8%B1%D8%B6%20%D9%84%D9%8A.%20%D8%B4%D9%83%D8%B1%D8%A7%D9%8B%20%D9%84%D9%83%D9%85." target="_blank" rel="noopener" aria-label="واتساب متجر وصلة Q" title="تواصل واتساب">💬</a>` : ''}
-  </div>`;
+  const link = whatsappLink('السلام عليكم متجر وصلة Q 👋 أرغب في الاستفسار عن عروض الإنترنت المناسبة لموقعي، وأود فحص التغطية واختيار أفضل عرض لي. شكراً لكم.');
+  if (!link || state.view === 'admin') return '';
+  return `<div class="floating"><a href="${esc(link)}" target="_blank" rel="noopener" aria-label="تواصل واتساب مع متجر وصلة Q" title="تواصل واتساب"><span aria-hidden="true">💬</span><span>واتساب</span></a></div>`;
 }
 
 function aiChatEligible() {
@@ -1001,6 +1110,9 @@ function productCard(product) {
   const available = productAvailable(product);
   const discount = product.compareAt && product.compareAt > product.price
     ? Math.round((1 - product.price / product.compareAt) * 100) : 0;
+  const price = priceLabel(product);
+  const terms = productTerms(product).slice(0, 2);
+  const inCompare = state.compareIds.includes(product.id);
   return `<article class="card ref-card">
     <div class="card-media-wrap">
       <button class="card-media" data-action="detail-product" data-id="${product.id}" aria-label="تفاصيل ${esc(product.name)}">
@@ -1013,12 +1125,14 @@ function productCard(product) {
       <h3>${esc(product.name)}</h3>
       <div class="desc">${esc(OPERATOR_LABELS[product.operator] || product.operator)}${product.description ? ' · ' + esc(product.description) : ''}</div>
       <div class="price-add-row">
-        <div class="price-stack"><span class="price">${money(product.price)}</span>${product.compareAt && product.compareAt > product.price ? `<span class="old-price">${money(product.compareAt)}</span>` : ''}</div>
+        <div class="price-stack"><span class="price">${esc(price.main)}</span>${product.compareAt && product.compareAt > product.price ? `<span class="old-price">${money(product.compareAt)}</span>` : ''}${price.sub ? `<span class="price-sub">${esc(price.sub)}</span>` : ''}</div>
         <button class="add-btn" data-action="add-cart" data-id="${product.id}" ${available ? '' : 'disabled'} aria-label="إضافة ${esc(product.name)} إلى السلة">+</button>
       </div>
-      <div class="stock">${product.trackStock ? (available ? `متوفر · المخزون ${product.stock}` : 'غير متوفر حالياً') : 'متوفر'}</div>
+      ${terms.length ? `<div class="term-chips">${terms.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+      <div class="stock">${esc(stockLabel(product))}</div>
       <div class="card-actions">
         <button class="btn primary order-glass" data-action="request-product" data-id="${product.id}" ${available ? '' : 'disabled'}>اطلب الآن</button>
+        <button class="btn compare-btn ${inCompare ? 'active' : ''}" data-action="toggle-compare" data-id="${product.id}" aria-pressed="${inCompare}">${inCompare ? '✓ في المقارنة' : 'قارن'}</button>
       </div>
     </div>
   </article>`;
@@ -1047,11 +1161,54 @@ function offerCard(offer) {
 
 function filteredProducts() {
   const q = state.query.trim().toLowerCase();
-  return state.products.filter((p) => {
+  let list = state.products.filter((p) => {
+    if (!customerVisible(p)) return false;
     if (state.filter !== 'all' && p.operator !== state.filter) return false;
+    if (state.serviceFilter !== 'all' && productService(p) !== state.serviceFilter) return false;
+    if (state.paymentFilter !== 'all' && productPayment(p) !== state.paymentFilter) return false;
+    if (state.speedFilter !== 'all') {
+      const speed = productSpeed(p);
+      if (!speed || speed < Number(state.speedFilter)) return false;
+    }
+    if (state.budgetFilter !== 'all' && monthlyEquivalent(p) > Number(state.budgetFilter)) return false;
     if (!q) return true;
     return [p.name, p.operator, OPERATOR_LABELS[p.operator], p.description, p.details].join(' ').toLowerCase().includes(q);
   });
+  if (state.sortBy === 'price-asc') list = [...list].sort((a, b) => monthlyEquivalent(a) - monthlyEquivalent(b));
+  else if (state.sortBy === 'price-desc') list = [...list].sort((a, b) => monthlyEquivalent(b) - monthlyEquivalent(a));
+  else if (state.sortBy === 'speed-desc') list = [...list].sort((a, b) => (productSpeed(b) || 0) - (productSpeed(a) || 0));
+  return list;
+}
+function filtersHtml() {
+  const sel = (name, value, options, label) => `<label class="filter-field"><span>${label}</span><select class="input" data-filter-select="${name}">${options.map(([v, l]) => `<option value="${v}" ${String(value) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  return `<div class="filter-grid">
+    ${sel('serviceFilter', state.serviceFilter, [['all', 'الكل'], ['fiber', 'فايبر'], ['5g', '5G'], ['entertainment', 'ترفيه'], ['devices', 'أجهزة']], 'نوع الخدمة')}
+    ${sel('paymentFilter', state.paymentFilter, [['all', 'الكل'], ['postpaid', 'مفوتر'], ['prepaid', 'مسبق الدفع']], 'طريقة الدفع')}
+    ${sel('speedFilter', state.speedFilter, [['all', 'أي سرعة'], ['100', '100 ميجا فأكثر'], ['200', '200 ميجا فأكثر'], ['300', '300 ميجا فأكثر'], ['500', '500 ميجا فأكثر'], ['1000', '1 جيجا']], 'السرعة')}
+    ${sel('budgetFilter', state.budgetFilter, [['all', 'أي ميزانية'], ['200', 'حتى 200 ر.س/شهر'], ['300', 'حتى 300 ر.س/شهر'], ['400', 'حتى 400 ر.س/شهر'], ['500', 'حتى 500 ر.س/شهر']], 'الميزانية الشهرية')}
+    ${sel('sortBy', state.sortBy, [['recommended', 'المقترح'], ['price-asc', 'السعر: من الأقل'], ['price-desc', 'السعر: من الأعلى'], ['speed-desc', 'السرعة: من الأعلى']], 'الترتيب')}
+  </div>`;
+}
+function compareTrayHtml() {
+  if (!state.compareIds.length || state.view === 'admin' || state.view === 'compare') return '';
+  const names = state.compareIds.map((id) => state.products.find((p) => p.id === id)).filter(Boolean).map((p) => p.name).join(' · ');
+  return `<div class="compare-tray" role="region" aria-label="المقارنة"><span>المقارنة (${state.compareIds.length}/3): ${esc(names)}</span><button class="btn primary small" data-action="open-compare" ${state.compareIds.length < 2 ? 'disabled' : ''}>عرض المقارنة</button><button class="btn small" data-action="clear-compare">مسح</button></div>`;
+}
+function compareHtml() {
+  const items = state.compareIds.map((id) => state.products.find((p) => p.id === id)).filter(Boolean);
+  if (items.length < 2) return `<div class="empty"><h2>المقارنة</h2><p>اختر عرضين أو ثلاثة من زر «قارن» في بطاقة العرض.</p><button class="btn primary" data-action="nav" data-view="search">تصفح العروض والفلاتر</button></div>`;
+  const row = (label, fn) => `<tr><th>${label}</th>${items.map((p) => `<td>${fn(p)}</td>`).join('')}</tr>`;
+  return `<div class="back-row"><button class="btn" data-action="back">← رجوع</button></div>
+  <section class="section"><div class="section-head"><div><h2>مقارنة العروض</h2><p class="sub">الأسعار والشروط من بيانات العروض الحية في المتجر، ويؤكَّد السعر النهائي بعد فحص التغطية.</p></div></div>
+  <div class="compare-wrap"><table class="compare-table"><thead><tr><th></th>${items.map((p) => `<th>${esc(p.name)}<div class="stock">${esc(OPERATOR_LABELS[p.operator] || p.operator)}</div></th>`).join('')}</tr></thead><tbody>
+  ${row('السعر', (p) => esc(priceLabel(p).main) + (priceLabel(p).sub ? `<div class="stock">${esc(priceLabel(p).sub)}</div>` : ''))}
+  ${row('المعادل الشهري', (p) => money(monthlyEquivalent(p)) + '/شهر')}
+  ${row('نوع الخدمة', (p) => ({ fiber: 'فايبر', '5g': '5G', entertainment: 'ترفيه', devices: 'جهاز' })[productService(p)] || '-')}
+  ${row('السرعة', (p) => productSpeed(p) ? (productSpeed(p) >= 1000 ? 'حتى 1 جيجا' : `حتى ${productSpeed(p)} ميجا`) : 'غير مذكورة في الوصف')}
+  ${row('طريقة الدفع', (p) => ({ prepaid: 'مسبق الدفع', postpaid: 'مفوتر', unknown: 'تؤكَّد قبل الطلب' })[productPayment(p)])}
+  ${row('الشروط المذكورة', (p) => productTerms(p).length ? productTerms(p).map(esc).join('<br>') : 'لا شروط إضافية مذكورة في الوصف')}
+  ${row('', (p) => `<button class="btn primary small" data-action="request-product" data-id="${p.id}">اطلب هذا العرض</button>`)}
+  </tbody></table></div></section>`;
 }
 
 function companiesHtml(){
@@ -1059,11 +1216,11 @@ function companiesHtml(){
  const pastels={STC:'#efe7ff',Mobily:'#e3f0ff',Zain:'#ffe7f1',Salam:'#e2f7e9',Netflix:'#ffe3e3',Shahid:'#e6ecff',Devices:'#e2f7e9'};
  const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6',Devices:'#107c10'};
  const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد',Devices:'🎮'};
- return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value).length;return `<button class="cat-item" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
+ return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;return `<button class="cat-item" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
- const products=state.products.filter(pr=>pr.operator===op);
+ const products=state.products.filter(pr=>pr.operator===op&&customerVisible(pr));
  return `<div class="back-row"><button class="btn" data-action="back">← الرجوع إلى الأقسام</button></div>
  <section class="section"><div class="section-head"><div><h2>${label}</h2><p class="sub">عروض ${label}</p></div></div>
  ${products.length?`<div class="grid company-grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
@@ -1113,55 +1270,62 @@ function homeOrderedProducts() {
     .map((entry) => entry.pr);
 }
 function homeHtml() {
-  const allProducts = homeOrderedProducts();
-  const hasBanners = sortedBanners(state.banners).some((banner) => banner.imageUrl);
+  const all = homeOrderedProducts();
+  const internet = all.filter((pr) => productGroup(pr) === 'internet');
+  const entertainment = all.filter((pr) => productGroup(pr) === 'entertainment');
+  const devices = all.filter((pr) => productGroup(pr) === 'devices');
+  const wa = whatsappLink('السلام عليكم متجر وصلة Q 👋 أود فحص التغطية في موقعي ومقارنة عروض STC وموبايلي وزين وسلام واختيار الأنسب لي.');
+  const section = (title, items, sub) => items.length ? `<section class="section ref-all-products">
+      <div class="section-head ref-section-head"><div><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div><button class="view-all" data-action="nav" data-view="search">الفلاتر والمقارنة ‹</button></div>
+      <div class="grid ref-grid">${items.map(productCard).join('')}</div>
+    </section>` : '';
   return `
     <div class="ref-search">
       <span class="ref-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
       <input id="homeSearch" type="search" placeholder="ابحث عن عرض، شركة، اشتراك..." value="${esc(state.query)}" aria-label="البحث في المتجر">
       <button class="ref-search-filter" data-action="nav" data-view="search" aria-label="كل الفلاتر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
     </div>
-    ${hasBanners ? bannerSliderHtml() : `<section class="ref-hero"><div class="ref-hero-text"><h2>${esc(state.settings.slogan || 'الإنترنت المناسب يبدأ من عندنا!')}</h2><p>نفحص التغطية في موقعك، ونختار لك الأفضل، ويصلك المندوب للتركيب والتفعيل.</p><button class="ref-hero-btn" data-action="nav" data-view="offers">تصفح العروض ‹</button></div><div class="ref-hero-mark" aria-hidden="true">Q</div></section>`}
+    <section class="decision-hero" aria-label="ابدأ من هنا">
+      <h1>قارن عروض STC وموبايلي وزين وسلام، وافحص تغطيتك أولاً</h1>
+      <p>أرسل مدينتك وحيّك ونراجع الخيارات المناسبة لموقعك، ويصلك المندوب للتركيب والتفعيل، وتجرّب الخدمة من يومين إلى ثلاثة أيام قبل القرار.</p>
+      <div class="decision-actions">
+        <button class="btn primary decision-btn" data-action="open-request" data-type="coverage">📍 افحص تغطيتي</button>
+        ${wa ? `<a class="btn decision-btn decision-wa" href="${esc(wa)}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}
+      </div>
+      <p class="decision-note">التصفح وفحص التغطية دون تسجيل؛ التسجيل برقم الجوال عند إرسال الطلب أو استخدام المساعد فقط.</p>
+    </section>
+    ${bannerSliderHtml()}
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
     ${companiesHtml()}
     ${(localStorage.getItem('waslahRegistered')==='phone'&&localStorage.getItem('waslahCustomerPush')!=='1')?customerPushHtml():''}
-    ${allProducts.length ? `<section class="section ref-all-products">
-      <div class="section-head ref-section-head"><h2>جميع المنتجات</h2></div>
-      <div class="grid ref-grid">${allProducts.map(productCard).join('')}</div>
-    </section>` : ''}
-    <section class="section">
-      <div class="section-head ref-section-head"><h2>تسوّق حسب الفئة</h2><button class="view-all" data-action="nav" data-view="offers">عرض الكل ‹</button></div>
-      <div class="ref-wide-card">
-        <div class="ref-wide-text"><h3>باقات الإنترنت المنزلي والمتنقل</h3><p>نفحص التغطية أولاً ثم نركّب ونفعّل، وتجرّب الخدمة من يومين إلى ثلاثة أيام.</p><button class="ref-wide-btn" data-action="open-request" data-type="coverage">اطلب فحص التغطية ←</button></div>
-        <div class="ref-wide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01"/><path d="M8.5 9.5a5 5 0 0 1 7 0M5.6 6.6a9 9 0 0 1 12.8 0"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg></div>
-      </div>
-    </section>
+    ${section('عروض الإنترنت', internet, 'فايبر و5G من الشركات الأربع — قارن السعر والسرعة والشروط')}
+    ${section('الترفيه والاشتراكات', entertainment, '')}
+    ${section('الأجهزة', devices, '')}
     <section class="section">
       <div class="section-head ref-section-head"><h2>كيف نخدمك؟</h2></div>
       <div class="steps">
         <div class="step"><div class="step-num">1</div><h3>نفحص التغطية</h3><p>أرسل مدينتك وحيّك ونراجع الخيارات المناسبة لموقعك.</p></div>
         <div class="step"><div class="step-num">2</div><h3>نركّب ونفعّل</h3><p>يصل المندوب إلى موقعك ويساعدك في التركيب والتفعيل.</p></div>
-        <div class="step"><div class="step-num">3</div><h3>تجرّب وتحكم</h3><p>${state.settings.trialDays ? esc(state.settings.trialDays) : 'جرّب الخدمة واحكم على مناسبتها لك.'}</p></div>
+        <div class="step"><div class="step-num">3</div><h3>تجرّب وتحكم</h3><p>${state.settings.trialDays ? esc(state.settings.trialDays) : 'جرّب الخدمة من يومين إلى ثلاثة أيام واحكم على مناسبتها لك.'}</p></div>
       </div>
     </section>
     <section class="section"><div class="section-head ref-section-head"><h2>الأسئلة الشائعة</h2></div>
       <details class="detail-box"><summary><strong>كيف يتم التركيب؟</strong></summary><p>نفحص التغطية في موقعك أولاً، ثم يصلك المندوب للتركيب والتفعيل.</p></details>
       <details class="detail-box"><summary><strong>هل توجد تجربة؟</strong></summary><p>تجرّب الخدمة من يومين إلى ثلاثة أيام وتحكم على مناسبتها لك.</p></details>
-      <details class="detail-box"><summary><strong>كيف أطلب؟</strong></summary><p>اختر العرض واضغط اطلب الآن، وسجّل اسمك ورقم جوالك ومدينتك وحيّك وسنتواصل معك.</p></details>
-      <details class="detail-box"><summary><strong>هل الأسعار شاملة؟</strong></summary><p>تفاصيل كل عرض وسعره الشهري وشروطه مكتوبة في صفحة العرض، ونؤكدها لك قبل إتمام الطلب.</p></details>
+      <details class="detail-box"><summary><strong>كيف أطلب؟</strong></summary><p>افحص التغطية أولاً دون تسجيل، أو اختر العرض واضغط اطلب الآن وسجّل برقم جوالك لإرسال الطلب.</p></details>
+      <details class="detail-box"><summary><strong>هل الأسعار شاملة؟</strong></summary><p>سعر كل عرض ومدته وشروطه المذكورة في وصفه ظاهرة في بطاقته وصفحته، ونؤكد السعر النهائي لك قبل إتمام الطلب.</p></details>
     </section>`;
 }
 
 function offersHtml() {
+  const discounted = homeOrderedProducts().filter((pr) => pr.compareAt && pr.compareAt > pr.price);
   return `${modeNoteHtml()}
     <section class="section" style="margin-top:4px">
-      <div class="section-head"><div><h2>العروض</h2><p class="sub">العروض المفعّلة فقط تظهر هنا</p></div></div>
-      ${state.offers.length ? `<div class="grid">${state.offers.map(offerCard).join('')}</div>` : '<div class="empty">لا توجد عروض مفعّلة حالياً. يمكنك تصفح المنتجات أو طلب فحص التغطية.</div>'}
-    </section>
-    <section class="section">
-      <div class="section-head"><div><h2>المنتجات</h2></div></div>
-      <div class="grid">${state.products.map(productCard).join('')}</div>
+      <div class="section-head"><div><h2>العروض</h2><p class="sub">العروض المفعّلة والمنتجات المخفّضة حالياً</p></div></div>
+      ${state.offers.length ? `<div class="grid">${state.offers.map(offerCard).join('')}</div>` : ''}
+      ${discounted.length ? `<div class="grid" style="margin-top:12px">${discounted.map(productCard).join('')}</div>` : ''}
+      ${!state.offers.length && !discounted.length ? '<div class="empty">لا توجد عروض مخفّضة مفعّلة حالياً. تصفح عروض الإنترنت أو اطلب فحص التغطية وسنرشح لك الأنسب.</div>' : ''}
     </section>`;
 }
 
@@ -1169,18 +1333,21 @@ function searchHtml() {
   const products = filteredProducts();
   return `${modeNoteHtml()}
     <section class="section" style="margin-top:4px">
-      <div class="section-head"><div><h2>البحث</h2><p class="sub">ابحث بالاسم أو الشركة</p></div></div>
+      <div class="section-head"><div><h2>البحث والمقارنة</h2><p class="sub">فلتر بالشركة ونوع الخدمة والدفع والسرعة والميزانية، واختر عرضين أو ثلاثة للمقارنة</p></div>
+      <button class="btn small" data-action="clear-filters">مسح الفلاتر</button></div>
       <div class="filters">${OPERATORS.map((op) => `<button class="chip ${state.filter === op.value ? 'active' : ''}" data-action="filter" data-filter="${op.value}">${op.label}</button>`).join('')}</div>
+      ${filtersHtml()}
       <div class="searchbar"><input class="input" id="searchInput" type="search" placeholder="اكتب كلمة البحث..." value="${esc(state.query)}" autofocus></div>
-      <div id="productGrid">${products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد نتائج مطابقة.</div>'}</div>
+      <p class="sub" id="searchCount">${products.length} نتيجة</p>
+      <div id="productGrid">${products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد نتائج مطابقة. جرّب تخفيف الفلاتر أو اطلب فحص التغطية.</div>'}</div>
     </section>`;
 }
 
 function reviewsHtml(productId){
  const list=(state.reviews||[]).filter(r=>String(r.product_id)===String(productId));
  return `<section class="section"><div class="section-head"><div><h2>تقييمات العملاء</h2></div></div>
- ${list.length?list.map(r=>`<div style="background:#141419;border:1px solid #26262e;border-radius:22px;padding:18px;margin-bottom:12px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#ff5a5a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:950;font-size:20px">${esc(String(r.customer_name||'ع').trim().charAt(0))}</span><div><strong>${esc(r.customer_name)}</strong><div style="color:#9a9aa5;font-size:12px">${new Date(r.created_at).toLocaleDateString('ar-SA')}</div></div><span style="background:rgba(255,90,90,.15);color:#ff7b7b;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800">مشتري موثق ✓</span></div><span style="color:#ffc107;font-size:18px">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div><p style="margin:12px 0 0">${esc(r.comment)}</p></div>`).join(''):'<div class="empty">لا توجد تقييمات بعد، كن أول من يقيّم.</div>'}
- <form id="reviewForm" data-product="${productId}" class="form-card" style="margin-top:14px"><h3>أضف تقييمك</h3><div class="field"><label>النجوم</label><select class="input" name="rating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></div><div class="field"><label>تعليقك</label><textarea class="input" name="comment" required maxlength="500" placeholder="اكتب رأيك في المنتج"></textarea></div><button class="btn primary" style="margin-top:10px">نشر التقييم</button></form></section>`;
+ ${list.length?list.map(r=>`<div style="background:#141419;border:1px solid #26262e;border-radius:22px;padding:18px;margin-bottom:12px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#ff5a5a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:950;font-size:20px">${esc(String(r.customer_name||'ع').trim().charAt(0))}</span><div><strong>${esc(r.customer_name)}</strong><div style="color:#9a9aa5;font-size:12px">${new Date(r.created_at).toLocaleDateString('ar-SA')}</div></div><span style="background:rgba(255,90,90,.15);color:#ff7b7b;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800">تقييم عميل</span></div><span style="color:#ffc107;font-size:18px">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div><p style="margin:12px 0 0">${esc(r.comment)}</p></div>`).join(''):'<div class="empty">لا توجد تقييمات بعد، كن أول من يقيّم.</div>'}
+ <form id="reviewForm" data-product="${productId}" class="form-card" style="margin-top:14px"><h3>أضف تقييمك</h3><div class="field"><label>النجوم</label><select class="input" name="rating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></div><div class="field"><label>تعليقك</label><textarea class="input" name="comment" required maxlength="500" placeholder="اكتب رأيك في المنتج"></textarea></div><p class="stock">يُنشر تقييمك فوراً باسمك المسجل، دون وسم مشترٍ موثّق.</p><button class="btn primary" style="margin-top:10px">نشر التقييم</button></form></section>`;
 }
 function detailHtml() {
   const detail = state.detail;
@@ -1196,8 +1363,11 @@ function detailHtml() {
         <div class="detail-body">
           <div class="operator">${esc(OPERATOR_LABELS[p.operator] || p.operator)} · ${esc(p.category || '')}</div>
           <h1>${esc(p.name)}</h1>
-          <div class="price-row"><span class="price" style="font-size:30px">${money(p.price)}</span>${p.compareAt ? `<span class="old-price">${money(p.compareAt)}</span>` : ''}</div>
-          <p class="stock">${p.trackStock ? (available ? `متوفر · المخزون ${p.stock}` : 'غير متوفر حالياً') : 'متوفر'}</p>
+          <div class="price-row"><span class="price" style="font-size:30px">${esc(priceLabel(p).main)}</span>${p.compareAt && p.compareAt > p.price ? `<span class="old-price">${money(p.compareAt)}</span>` : ''}</div>
+          ${priceLabel(p).sub ? `<p class="stock">${esc(priceLabel(p).sub)}</p>` : ''}
+          <p class="stock">${esc(stockLabel(p))}</p>
+          ${productTerms(p).length ? `<h3>السعر والشروط المذكورة في العرض</h3><ul class="feature-list">${productTerms(p).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          <div class="detail-box">يؤكَّد السعر النهائي والالتزام ورسوم التأسيس أو الراوتر والأهلية والإلغاء قبل إتمام الطلب، بعد فحص التغطية في موقعك.</div>
           ${p.description ? `<div class="detail-box">${esc(p.description)}</div>` : ''}
           ${features.length ? `<h3>المميزات</h3><ul class="feature-list">${features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
           ${p.details ? `<h3>تفاصيل العرض</h3><div class="detail-box">${esc(p.details)}</div>` : ''}
@@ -1233,7 +1403,7 @@ function detailHtml() {
 }
 
 function otherProductsHtml(excludeId) {
-  const others = state.products.filter((p) => p.id !== excludeId).slice(0, 4);
+  const others = homeOrderedProducts().filter((p) => p.id !== excludeId).slice(0, 4);
   if (!others.length) return '';
   return `<section class="section"><div class="section-head"><h2>عروض أخرى</h2></div><div class="grid">${others.map(productCard).join('')}</div></section>`;
 }
@@ -1264,33 +1434,44 @@ function cartHtml() {
 
 function requestHtml() {
   const preset = state.requestPreset;
+  const isCoverage = preset.type !== 'order';
+  const productPool = state.products.filter((p) => customerVisible(p) && (!isCoverage || productGroup(p) === 'internet'));
   const productOptions = ['<option value="">اختر منتجاً (اختياري)</option>']
-    .concat(state.products.map((p) => `<option value="${p.id}" ${String(preset.productId) === String(p.id) ? 'selected' : ''}>${esc(p.name)} - ${money(p.price)}</option>`)).join('');
+    .concat(productPool.map((p) => `<option value="${p.id}" ${String(preset.productId) === String(p.id) ? 'selected' : ''}>${esc(p.name)} - ${esc(priceLabel(p).main)}</option>`)).join('');
   const offerOptions = ['<option value="">اختر عرضاً (اختياري)</option>']
     .concat(state.offers.map((o) => `<option value="${o.id}" ${String(preset.offerId) === String(o.id) ? 'selected' : ''}>${esc(o.title)}</option>`)).join('');
+  const trust = state.settings.trust || {};
+  const responseNote = trust.coverageResponseTime ? `زمن الرد المتوقع: ${esc(trust.coverageResponseTime)}.` : 'سنتواصل معك بعد مراجعة التغطية في حيّك.';
   return `${modeNoteHtml()}
     <div class="back-row"><button class="btn" data-action="back">← رجوع</button></div>
     <form id="requestForm" class="form-card">
-      <h2 style="margin-top:0">${preset.type === 'order' ? 'إتمام الطلب' : 'طلب فحص التغطية'}</h2>
-      <p class="sub" style="color:var(--muted)"><strong>سجّل برقم هاتفك أولاً</strong> لإتمام الطلب، وسيصل طلبك إلى لوحة تحكم المتجر وسنتواصل معك لتأكيد التغطية.</p>
+      <h2 style="margin-top:0">${isCoverage ? 'طلب فحص التغطية' : 'إتمام الطلب'}</h2>
+      <p class="sub" style="color:var(--muted)">${isCoverage
+        ? 'فحص التغطية دون تسجيل مسبق. أرسل مدينتك وحيّك ورقم جوالك للتواصل، وسنراجع خيارات STC وموبايلي وزين وسلام المناسبة لموقعك ثم نتواصل معك بالنتيجة والأنسب قبل أي التزام.'
+        : 'سجّل برقم هاتفك أولاً لإتمام الطلب، وسيصل طلبك إلى لوحة تحكم المتجر وسنتواصل معك لتأكيد التغطية والسعر النهائي.'}</p>
+      ${state.settings.coverageNote ? `<div class="detail-box">${esc(state.settings.coverageNote)}</div>` : ''}
       <div class="form-grid">
-        <div class="field"><label>نوع الطلب</label><select class="input" name="type">
-          <option value="coverage" ${preset.type === 'coverage' ? 'selected' : ''}>فحص تغطية</option>
-          <option value="order" ${preset.type === 'order' ? 'selected' : ''}>طلب شراء</option>
+        <div class="field"><label>نوع الطلب</label><select class="input" name="type" id="requestType">
+          <option value="coverage" ${isCoverage ? 'selected' : ''}>فحص تغطية</option>
+          <option value="order" ${!isCoverage ? 'selected' : ''}>طلب شراء</option>
         </select></div>
-        <div class="field"><label>الشركة / القسم</label><select class="input" name="operator">
+        <div class="field"><label>الشركة المفضلة</label><select class="input" name="operator">
+          <option value="" ${!preset.operator ? 'selected' : ''}>غير متأكد — قارنوا لي بين الشركات</option>
           ${['STC', 'Mobily', 'Zain', 'Salam', 'Netflix', 'Shahid', 'Devices'].map((op) => `<option value="${op}" ${preset.operator === op ? 'selected' : ''}>${OPERATOR_LABELS[op]}</option>`).join('')}
         </select></div>
         <div class="field"><label>الاسم *</label><input class="input" name="customerName" required value="${esc(localStorage.getItem('waslahCustomerName')||'')}" maxlength="120" autocomplete="name"></div>
-        <div class="field"><label>رقم الجوال *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(customerPhoneDisplay(state.customerPhone))}" dir="ltr"></div>
-        <div class="field"><label>المدينة *</label><input class="input" name="city" required maxlength="100"></div>
-        <div class="field"><label>الحي</label><input class="input" name="district" maxlength="120"></div>
+        <div class="field"><label>رقم الجوال للتواصل *</label><input class="input" name="phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(customerPhoneDisplay(state.customerPhone))}" dir="ltr"></div>
+        <div class="field"><label>المدينة *</label><input class="input" name="city" id="coverageCity" required maxlength="100" value="${esc(state.customerCity || '')}"></div>
+        <div class="field"><label>الحي *</label><input class="input" name="district" id="coverageDistrict" required maxlength="120" placeholder="اسم الحي بدقة لفحص التغطية"></div>
+        <div class="field full"><button class="btn" type="button" data-action="coverage-locate">📍 استخدم موقعي الحالي لملء المدينة والحي</button>
+        <small class="stock">بإذنك من المتصفح فقط، ولا نحفظ إحداثياتك؛ يُرسل اسم المدينة والحي في النموذج فقط.</small></div>
         <div class="field"><label>المنتج</label><select class="input" name="productId">${productOptions}</select></div>
         <div class="field"><label>العرض</label><select class="input" name="offerId">${offerOptions}</select></div>
         <div class="field full"><label>ملاحظات</label><textarea class="input" name="message" maxlength="2000" placeholder="اكتب أي تفاصيل إضافية عن موقعك أو احتياجك"></textarea></div>
       </div>
-      ${state.cart.length && preset.type === 'order' ? `<div class="total-box"><span>مجموع السلة</span><span>${money(cartTotal())}</span></div>` : ''}
-      <button class="btn primary" type="submit" style="width:100%;margin-top:14px">إرسال الطلب</button>
+      ${state.cart.length && !isCoverage ? `<div class="total-box"><span>مجموع السلة</span><span>${money(cartTotal())}</span></div>` : ''}
+      <div class="detail-box">بعد الإرسال: يصل طلبك إلى إدارة المتجر، ونراجع التغطية والخيارات في حيّك ثم نتواصل معك على جوالك. ${responseNote} لا التزام عليك قبل تأكيدك العرض والسعر النهائي.</div>
+      <button class="btn primary" type="submit" style="width:100%;margin-top:14px">${isCoverage ? 'إرسال طلب فحص التغطية' : 'إرسال الطلب'}</button>
     </form>`;
 }
 
@@ -1804,6 +1985,17 @@ function adminSettingsHtml(settings) {
         <small id="fontScaleHelp">حرّك المنزلق لمعاينة الحجم مباشرة في هذه الصفحة. لن يتغير خط المتجر عند العملاء إلا بعد الضغط على «حفظ الإعدادات».</small>
       </div>
     </div>
+    <fieldset class="field full"><legend>بيانات الثقة والشروط (تظهر للعملاء فقط عند تعبئتها)</legend>
+      <div class="form-grid">
+        <div class="field"><label>السجل التجاري</label><input class="input" name="trustCommercialRegister" value="${esc((settings.trust||{}).commercialRegister||'')}" placeholder="اتركه فارغاً إن لم يتوفر"></div>
+        <div class="field"><label>الرقم الضريبي</label><input class="input" name="trustTaxNumber" value="${esc((settings.trust||{}).taxNumber||'')}" placeholder="اتركه فارغاً إن لم يتوفر"></div>
+        <div class="field"><label>العنوان</label><input class="input" name="trustAddress" value="${esc((settings.trust||{}).address||'')}" placeholder="المدينة والحي والشارع"></div>
+        <div class="field"><label>صفة المتجر لدى شركات الاتصالات</label><input class="input" name="trustStoreRole" value="${esc((settings.trust||{}).storeRole||'')}" placeholder="مثال: موزع/وكيل/وسيط — كما هو موثق فقط"></div>
+        <div class="field"><label>زمن رد فحص التغطية المتوقع</label><input class="input" name="trustCoverageResponseTime" value="${esc((settings.trust||{}).coverageResponseTime||'')}" placeholder="مثال: خلال ساعات العمل في نفس اليوم"></div>
+        <div class="field full"><label>الشروط</label><textarea class="input" name="trustTerms" maxlength="3000">${esc((settings.trust||{}).terms||'')}</textarea></div>
+        <div class="field full"><label>الاسترجاع والإلغاء</label><textarea class="input" name="trustReturnPolicy" maxlength="3000">${esc((settings.trust||{}).returnPolicy||'')}</textarea></div>
+      </div>
+    </fieldset>
     <div class="field full"><label>نص الشريط المتحرك (حتى 1000 حرف)</label><textarea class="input" name="tickerText" maxlength="1000" rows="3" placeholder="اكتب أي كلام يظهر في الشريط المتحرك...">${esc(settings.tickerText||'')}</textarea></div><div class="field full"><label>شعارات الأقسام (اضغط لرفع صورة كل قسم)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${OPERATORS.filter(o=>o.value!=='all').map(o=>`<label class="btn" style="cursor:pointer">${o.label}<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label>`).join('')}</div></div><button class="btn primary" type="submit" style="margin-top:14px">حفظ الإعدادات</button>
   </form>
   <div class="form-card"><h3 style="margin-top:0">🔔 إشعارات الجوال (Push)</h3>
@@ -1909,6 +2101,41 @@ async function sendPushNotification(){
   }catch(e){say('تعذر إرسال الإشعار: '+(e.message||e))}
 }
 
+
+function trustHtml() {
+  const t = state.settings.trust || {};
+  const wa = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
+  const rows = [
+    ['السجل التجاري', t.commercialRegister],
+    ['الرقم الضريبي', t.taxNumber],
+    ['العنوان', t.address || state.settings.city],
+    ['صفة المتجر', t.storeRole],
+    ['رقم التواصل واتساب', wa ? customerPhoneDisplay(wa) : '']
+  ].filter(([, v]) => v);
+  return `<div class="back-row"><button class="btn" data-action="back">← رجوع</button></div>
+  <section class="section"><div class="section-head"><div><h2>الثقة والشروط</h2><p class="sub">${esc(state.settings.storeName || 'متجر وصلة Q')}</p></div></div>
+  ${rows.length ? `<div class="detail-box">${rows.map(([k, v]) => `<p><strong>${esc(k)}:</strong> ${esc(v)}</p>`).join('')}</div>` : ''}
+  <h3>سياسة الخصوصية</h3>
+  <div class="detail-box"><p>نجمع اسمك ورقم جوالك ومدينتك وحيّك فقط لفحص التغطية وإتمام طلبك والتواصل معك بخصوصه.</p><p>تحديد موقعك اختياري وبإذنك من المتصفح؛ لا نحفظ إحداثياتك.</p><p>لا نبيع بياناتك ولا نشاركها إلا بما يلزم تنفيذ الخدمة مع شركة الاتصالات أو المندوب.</p><p>لطلب حذف بياناتك تواصل معنا واتساب من زر الواتساب في المتجر.</p></div>
+  ${t.terms ? `<h3>الشروط</h3><div class="detail-box">${esc(t.terms)}</div>` : ''}
+  ${t.returnPolicy ? `<h3>الاسترجاع والإلغاء</h3><div class="detail-box">${esc(t.returnPolicy)}</div>` : ''}
+  <div class="detail-box">الأسعار والشروط المعروضة من بيانات عروض المتجر الحية، ويؤكَّد السعر النهائي والالتزام والأهلية قبل إتمام الطلب بعد فحص التغطية.</div>
+  </section>`;
+}
+function footerHtml() {
+  const t = state.settings.trust || {};
+  const wa = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
+  const bits = [
+    esc(state.settings.storeName || 'متجر وصلة Q'),
+    state.settings.slogan ? esc(state.settings.slogan) : '',
+    t.commercialRegister ? `سجل تجاري: ${esc(t.commercialRegister)}` : '',
+    t.taxNumber ? `رقم ضريبي: ${esc(t.taxNumber)}` : '',
+    (t.address || state.settings.city) ? esc(t.address || state.settings.city) : '',
+    wa ? `واتساب: <span dir="ltr">${esc(customerPhoneDisplay(wa))}</span>` : ''
+  ].filter(Boolean).join(' · ');
+  return `<footer class="footer"><div>${bits}</div><div class="footer-links"><button class="link-btn" data-action="nav" data-view="trust">الثقة والشروط والخصوصية</button><button class="link-btn" data-action="open-request" data-type="coverage">فحص التغطية</button></div></footer>`;
+}
+
 function render() {
   document.body.classList.toggle('waslah-admin', state.view === 'admin' || state.authFlow === 'password-setup');
   applyFontScale(state.settings && state.settings.fontScale);
@@ -1935,10 +2162,12 @@ function render() {
   else if (state.view === 'request') main = requestHtml();
   else if (state.view === 'account') main = accountHtml();
   else if (state.view === 'myorders') main = myOrdersHtml();
+  else if (state.view === 'compare') main = compareHtml();
+  else if (state.view === 'trust') main = trustHtml();
   else if (state.view === 'admin') main = adminHtml();
   app.innerHTML = `${headerHtml()}${state.view==='home'&&state.mode!=='loading'?tickerHtml():''}<main class="container">${main}</main>
-    <footer class="footer">${esc(state.settings.storeName)} · ${esc(state.settings.slogan)} · <button class="link-btn" data-action="nav" data-view="account">سياسة الخصوصية</button>${state.settings.city ? ` · ${esc(state.settings.city)}` : ''}</footer>
-    ${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
+    ${footerHtml()}
+    ${compareTrayHtml()}${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   adjustTickerSpeed();
   bindForms();
@@ -1991,15 +2220,24 @@ function bindForms() {
     homeSearch.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') { state.query = homeSearch.value; state.view = 'search'; render(); }
     });
-    homeSearch.addEventListener('change', () => { state.query = homeSearch.value; });
   }
+  document.querySelectorAll('[data-filter-select]').forEach((select) => {
+    select.addEventListener('change', () => { state[select.dataset.filterSelect] = select.value; render(); });
+  });
+  const requestType = document.getElementById('requestType');
+  if (requestType) requestType.addEventListener('change', () => {
+    state.requestPreset = { ...state.requestPreset, type: requestType.value };
+    render();
+  });
   const search = document.getElementById('searchInput');
   if (search) {
     search.addEventListener('input', () => {
       state.query = search.value;
       const grid = document.getElementById('productGrid');
       const products = filteredProducts();
-      if (grid) grid.innerHTML = products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد نتائج مطابقة.</div>';
+      if (grid) grid.innerHTML = products.length ? `<div class="grid">${products.map(productCard).join('')}</div>` : '<div class="empty">لا توجد نتائج مطابقة. جرّب تخفيف الفلاتر أو اطلب فحص التغطية.</div>';
+      const count = document.getElementById('searchCount');
+      if (count) count.textContent = `${products.length} نتيجة`;
     });
   }
   document.querySelectorAll('[data-image-input]').forEach((input) => {
@@ -2522,9 +2760,10 @@ async function submitRequest(event) {
       items = [{ productId: product.id, name: product.name, operator: product.operator, price: product.price, quantity: 1, lineTotal: product.price }];
     }
   }
+  const unsureOperator = !data.operator;
   const payload = {
     type: data.type,
-    operator: data.operator,
+    operator: data.operator || (product ? product.operator : 'STC'),
     customer_name: data.customerName,
     phone: data.phone,
     city: data.city,
@@ -2535,7 +2774,7 @@ async function submitRequest(event) {
     offer_title: offer ? offer.title : '',
     items,
     total: Math.round(items.reduce((sum, i) => sum + i.lineTotal, 0) * 100) / 100,
-    message: data.message || '',
+    message: (unsureOperator ? 'الشركة: غير محددة — العميل يريد مقارنة بين الشركات.\n' : '') + (data.message || ''),
     status: 'new'
   };
   try {
@@ -2792,7 +3031,16 @@ async function submitSettings(event) {
     announcement: data.announcement, city: data.city,
     coverage_note: data.coverageNote, trial_days: data.trialDays, whatsapp_ai_enabled: data.whatsappAiEnabled === true, whatsapp_out_of_hours_voice_enabled: data.outOfHoursVoiceEnabled === true, whatsapp_work_start: data.workStart || '06:00', whatsapp_work_end: data.workEnd || '12:00',
     font_scale: fontScale,
-    font_family: fontFamily, ticker_text: (data.tickerText||'').slice(0,1000)
+    font_family: fontFamily, ticker_text: (data.tickerText||'').slice(0,1000),
+    company_logos: { ...((state.settings && state.settings.companyLogos) || {}), __trust: {
+      commercialRegister: String(data.trustCommercialRegister || '').trim(),
+      taxNumber: String(data.trustTaxNumber || '').trim(),
+      address: String(data.trustAddress || '').trim(),
+      storeRole: String(data.trustStoreRole || '').trim(),
+      coverageResponseTime: String(data.trustCoverageResponseTime || '').trim(),
+      terms: String(data.trustTerms || '').trim().slice(0, 3000),
+      returnPolicy: String(data.trustReturnPolicy || '').trim().slice(0, 3000)
+    } }
   };
   const revertPreview = ({ scale = true, family = true } = {}) => {
     if (scale) {
@@ -2865,7 +3113,7 @@ async function submitSettings(event) {
     const savedSettings = {
       storeName: data.storeName || '', slogan: data.slogan || '', whatsapp: data.whatsapp || '',
       announcement: data.announcement || '', city: data.city || '',
-      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', whatsappAiEnabled: data.whatsappAiEnabled === true, outOfHoursVoiceEnabled: data.outOfHoursVoiceEnabled === true, workStart: data.workStart || '06:00', workEnd: data.workEnd || '12:00', fontScale, fontFamily
+      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', whatsappAiEnabled: data.whatsappAiEnabled === true, outOfHoursVoiceEnabled: data.outOfHoursVoiceEnabled === true, workStart: data.workStart || '06:00', workEnd: data.workEnd || '12:00', fontScale, fontFamily, tickerText: (data.tickerText||'').slice(0,1000), companyLogos: payload.company_logos, trust: payload.company_logos.__trust
     };
     state.settings = savedSettings;
     if (state.dashboard) state.dashboard.settings = savedSettings;
@@ -3147,6 +3395,7 @@ document.addEventListener('click', async (event) => {
   } else if (action === 'open-company') { state.company=target.dataset.company; state.view='company'; render(); window.scrollTo({top:0});
   } else if (action === 'nav') {
     state.accountMenu = false;
+    if (target.dataset.view === 'home') state.query = '';
     state.view = target.dataset.view;
     state.detail = null;
     if (state.view === 'admin' && SUPABASE_CONFIGURED && !state.authFlow) {
@@ -3187,6 +3436,37 @@ document.addEventListener('click', async (event) => {
   } else if (action === 'filter') {
     state.filter = target.dataset.filter;
     render();
+  } else if (action === 'clear-filters') {
+    state.filter = 'all'; state.query = ''; state.serviceFilter = 'all'; state.paymentFilter = 'all';
+    state.speedFilter = 'all'; state.budgetFilter = 'all'; state.sortBy = 'recommended';
+    render();
+  } else if (action === 'toggle-compare') {
+    if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id);
+    else if (state.compareIds.length >= 3) { toast('المقارنة لثلاثة عروض كحد أقصى، امسح عرضاً أولاً'); return; }
+    else state.compareIds = [...state.compareIds, id];
+    render();
+  } else if (action === 'clear-compare') {
+    state.compareIds = []; render();
+  } else if (action === 'open-compare') {
+    state.view = 'compare'; render(); window.scrollTo({ top: 0 });
+  } else if (action === 'coverage-locate') {
+    if (!('geolocation' in navigator)) { toast('تحديد الموقع غير مدعوم في هذا المتصفح، اكتب المدينة والحي يدوياً'); return; }
+    toast('جارٍ تحديد موقعك بإذنك...');
+    try {
+      const pos = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 600000 }));
+      const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&localityLanguage=ar`);
+      const data = await res.json();
+      const cityEl = document.getElementById('coverageCity');
+      const districtEl = document.getElementById('coverageDistrict');
+      const city = String(data.city || data.locality || data.principalSubdivision || '').trim();
+      const district = String(data.localityInfo && data.localityInfo.administrative && data.localityInfo.administrative[0] && data.localityInfo.administrative[0].name || data.locality || '').trim();
+      if (cityEl && city) cityEl.value = city;
+      if (districtEl && district && district !== city) districtEl.value = district;
+      state.customerCity = city || state.customerCity;
+      toast(city ? `تم ملء المدينة: ${city} — راجع الحي وعدّله إن لزم` : 'تعذر التعرف على المدينة، اكتبها يدوياً');
+    } catch (e) {
+      toast(e && e.code === 1 ? 'لم يتم السماح بالموقع، اكتب المدينة والحي يدوياً' : 'تعذر تحديد موقعك الآن، اكتب المدينة والحي يدوياً');
+    }
   } else if (action === 'detail-product') {
     const item = state.products.find((p) => p.id === id);
     state.detail = { kind: 'product', id, item };
@@ -3200,6 +3480,7 @@ document.addEventListener('click', async (event) => {
     history.pushState(null,'','#offer-'+id);
     render(); window.scrollTo({ top: 0 });
   } else if (action === 'back') {
+    state.query = '';
     state.view = 'home';
     state.detail = null;
     history.pushState(null,'',location.pathname+location.search);
@@ -3218,7 +3499,7 @@ document.addEventListener('click', async (event) => {
     state.cart = state.cart.filter((i) => i.productId !== id);
     saveCart(); render();
   } else if (action === 'open-request') {
-    state.requestPreset = { type: target.dataset.type || 'coverage', productId: '', offerId: '', operator: 'STC' };
+    state.requestPreset = { type: target.dataset.type || 'coverage', productId: '', offerId: '', operator: '' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'request-product') {
     if (localStorage.getItem('waslahRegistered')!=='phone') { state.forceRegister=true; state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك لإرسال الطلب'); render(); return; }
@@ -3232,7 +3513,7 @@ document.addEventListener('click', async (event) => {
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'checkout') {
     if (localStorage.getItem('waslahRegistered')!=='phone') { state.forceRegister=true; state.welcomeClosed=false; toast('سجّل أولاً برقم هاتفك لإرسال الطلب'); render(); return; }
-    state.requestPreset = { type: 'order', productId: '', offerId: '', operator: 'STC' };
+    state.requestPreset = { type: 'order', productId: '', offerId: '', operator: '' };
     state.view = 'request'; render(); window.scrollTo({ top: 0 });
   } else if (action === 'admin-tab') {
     state.adminTab = target.dataset.tab;
@@ -3256,6 +3537,15 @@ document.addEventListener('click', async (event) => {
   }
 });
 
+document.addEventListener('focusin', (event) => {
+  if (event.target && event.target.matches && event.target.matches('input, textarea, select')) document.body.classList.add('kb-open');
+});
+document.addEventListener('focusout', () => {
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || !a.matches || !a.matches('input, textarea, select')) document.body.classList.remove('kb-open');
+  }, 80);
+});
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && state.aiChat.open) closeAiChat();
   if (event.key === 'Enter' && event.target && event.target.matches && event.target.matches('[data-position-input]')) {
@@ -3287,11 +3577,17 @@ setInterval(async () => {
 
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm'){e.preventDefault();submitProduct(e)}},true); // productFormGlobal
 
-// Intro ad video: once on site open, after the 4s splash. Skipped for admin.
+// Intro ad video: owner-approved creative, deferred so it never blocks the
+// first screen or the coverage decision. It appears once per session after
+// the customer has had time to browse, only on the home view, with an
+// immediately available skip. Skipped entirely for admin.
 (function introAdVideo(){
   if (location.hash.includes('waslah-control')) return;
   if (!window.WASLAH_AD_VIDEO) return;
+  try { if (sessionStorage.getItem('waslahAdSeen')) return; } catch (e) {}
   setTimeout(() => {
+    if (state.view !== 'home' || state.forceRegister || document.body.classList.contains('kb-open')) return;
+    try { sessionStorage.setItem('waslahAdSeen', '1'); } catch (e) {}
     try {
       const bin = atob(window.WASLAH_AD_VIDEO);
       const bytes = new Uint8Array(bin.length);
@@ -3300,7 +3596,7 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm')
       const overlay = document.createElement('div');
       overlay.className = 'ad-video-overlay';
       overlay.innerHTML = '<span class="ad-video-label">إعلان وصلة Q</span>' +
-        '<button type="button" class="ad-video-skip" disabled>تخطي بعد 3</button>' +
+        '<button type="button" class="ad-video-skip">تخطي الإعلان ✕</button>' +
         '<video playsinline muted autoplay preload="auto"></video>' +
         '<button type="button" class="ad-video-sound">المس الشاشة لتشغيل الصوت 🔊</button>';
       document.body.appendChild(overlay);
@@ -3313,15 +3609,8 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm')
       video.addEventListener('ended', close);
       video.addEventListener('error', close);
       setTimeout(close, 22000);
-      let left = 3;
-      const tick = setInterval(() => {
-        left -= 1;
-        if (left <= 0) { clearInterval(tick); skip.disabled = false; skip.textContent = 'تخطي الإعلان ✕'; }
-        else skip.textContent = 'تخطي بعد ' + left;
-      }, 1000);
       skip.addEventListener('click', (e) => { e.stopPropagation(); close(); });
       const syncSoundLabel = () => { sound.textContent = video.muted ? 'تشغيل الصوت 🔊' : 'كتم الصوت 🔇'; };
-      // First tap anywhere on the ad turns sound on (autoplay with sound is blocked by browsers).
       overlay.addEventListener('pointerdown', (e) => {
         if (closed || !video.muted) return;
         if (e.target === sound || e.target === skip) return;
@@ -3337,5 +3626,5 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='productForm')
       });
       video.play().catch(() => {});
     } catch(e) {}
-  }, 4500);
+  }, 25000);
 })();
