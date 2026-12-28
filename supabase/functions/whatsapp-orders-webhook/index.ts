@@ -12,6 +12,10 @@
 // - Optional shared secret WHATSAPP_WEBHOOK_TOKEN (Edge Function secret).
 //   When set, GREEN-API must send it as "Authorization: Bearer <token>"
 //   (webhookUrlToken in GREEN-API settings) or as ?token=<token> on the URL.
+//   It IS set in production: if GREEN-API's webhookUrlToken is ever cleared,
+//   every incoming webhook is rejected with 401 before any processing
+//   (this silently broke the AI reply and out-of-hours voice until
+//   2026-12-28, when the token was restored in GREEN-API settings).
 // - Optional WHATSAPP_ORDERS_GROUP_ID restricts processing to one group
 //   chatId (e.g. 120363000000000000@g.us). Without it, any group message
 //   containing a known serial activates that device.
@@ -482,96 +486,9 @@ async function handlePrivateAiReply(
     : reply);
 }
 
-// TEMP-DIAG-2026-12-28: one-off diagnosis, removed after use.
-async function handleDiag(deps: HandlerDependencies, fix = ""): Promise<Response> {
-  if (fix === "green-token") {
-    // GREEN-API was sending no webhook token while this function requires
-    // one, so every incoming webhook was rejected with 401 before any
-    // processing. Set GREEN-API's webhookUrlToken to the function's own
-    // secret (never exposed) and preserve the other webhook switches.
-    const { apiUrl, idInstance, token } = await greenCredentials(deps);
-    const fetchFn = deps.fetchFn || fetch;
-    const base = `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}`;
-    const currentRes = await fetchWithTimeout(`${base}/getSettings/${token}`, {}, 15000, fetchFn);
-    const current = await currentRes.json().catch(() => ({})) as JsonRecord;
-    const keep = [
-      "webhookUrl", "delaySendMessagesMilliseconds", "markIncomingMessagesReaded",
-      "markIncomingMessagesReadedOnReply", "outgoingWebhook", "outgoingMessageWebhook",
-      "outgoingAPIMessageWebhook", "incomingWebhook", "deviceWebhook",
-      "keepOnlineStatus", "pollMessageWebhook", "incomingCallWebhook",
-      "editedMessageWebhook", "deletedMessageWebhook", "stateWebhook",
-    ];
-    const body: JsonRecord = { webhookUrlToken: envValue(deps, "WHATSAPP_WEBHOOK_TOKEN") };
-    for (const key of keep) if (current[key] !== undefined) body[key] = current[key];
-    body.incomingWebhook = "yes";
-    body.outgoingMessageWebhook = "yes";
-    const setRes = await fetchWithTimeout(`${base}/setSettings/${token}`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }, 20000, fetchFn);
-    const setBody = await setRes.json().catch(() => ({}));
-    const verifyRes = await fetchWithTimeout(`${base}/getSettings/${token}`, {}, 15000, fetchFn);
-    const verify = await verifyRes.json().catch(() => ({})) as JsonRecord;
-    return jsonResponse(200, {
-      fix: "green-token", set_status: setRes.status, set_body: setBody as JsonRecord,
-      webhookUrlToken_present: Boolean(verify.webhookUrlToken),
-      incomingWebhook: verify.incomingWebhook ?? null,
-      outgoingMessageWebhook: verify.outgoingMessageWebhook ?? null,
-      webhookUrl: String(verify.webhookUrl || "").split("?")[0],
-    });
-  }
-  const out: JsonRecord = { now_iso: new Date().toISOString() };
-  out.env_present = {
-    webhook_token: Boolean(envValue(deps, "WHATSAPP_WEBHOOK_TOKEN")),
-    gemini: Boolean(envValue(deps, "GEMINI_API_KEY")),
-    green_env: Boolean(envValue(deps, "GREEN_API_TOKEN")),
-    orders_group: envValue(deps, "WHATSAPP_ORDERS_GROUP_ID") || null,
-  };
-  try {
-    out.settings = await supabaseRest(deps, "settings?select=*&id=eq.1&limit=1");
-  } catch (e) { out.settings_error = String(e).slice(0, 300); }
-  try {
-    out.processed_recent = await supabaseRest(
-      deps, "whatsapp_ai_processed?select=id_message,created_at&order=created_at.desc&limit=30");
-  } catch (e) { out.processed_error = String(e).slice(0, 300); }
-  try {
-    out.chats_recent = await supabaseRest(
-      deps, "whatsapp_ai_chats?select=chat_id,opted_out,reply_times,updated_at&order=updated_at.desc&limit=30");
-  } catch (e) { out.chats_error = String(e).slice(0, 300); }
-  try {
-    const { apiUrl, idInstance, token } = await greenCredentials(deps);
-    const fetchFn = deps.fetchFn || fetch;
-    const base = `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}`;
-    const settingsRes = await fetchWithTimeout(`${base}/getSettings/${token}`, {}, 15000, fetchFn);
-    const gs = await settingsRes.json().catch(() => ({})) as JsonRecord;
-    out.green_settings_status = settingsRes.status;
-    out.green_settings = {
-      wid: gs.wid || null,
-      webhookUrl: String(gs.webhookUrl || "").split("?")[0],
-      webhookUrl_has_query: String(gs.webhookUrl || "").includes("?"),
-      webhookUrlToken_present: Boolean(gs.webhookUrlToken),
-      incomingWebhook: gs.incomingWebhook ?? null,
-      outgoingWebhook: gs.outgoingWebhook ?? null,
-      outgoingMessageWebhook: gs.outgoingMessageWebhook ?? null,
-      outgoingAPIMessageWebhook: gs.outgoingAPIMessageWebhook ?? null,
-      stateWebhook: gs.stateWebhook ?? null,
-      deviceWebhook: gs.deviceWebhook ?? null,
-      markIncomingMessagesReaded: gs.markIncomingMessagesReaded ?? null,
-      delaySendMessagesMilliseconds: gs.delaySendMessagesMilliseconds ?? null,
-    };
-    const stateRes = await fetchWithTimeout(`${base}/getStateInstance/${token}`, {}, 15000, fetchFn);
-    out.green_state = await stateRes.json().catch(() => ({}));
-  } catch (e) { out.green_error = String(e).slice(0, 300); }
-  return jsonResponse(200, out);
-}
-
 export function createHandler(deps: HandlerDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
-      const diag = new URL(request.url).searchParams.get("diag") || "";
-      if (diag && tokenMatches("992b0f1c0fcead086042e86f34cf2db2", diag)) {
-        return await handleDiag(deps, new URL(request.url).searchParams.get("fix") || "");
-      }
       return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook" });
     }
     if (request.method !== "POST") return ignored("method");
