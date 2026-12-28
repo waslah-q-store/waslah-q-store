@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-fixed-headers-2';
+const WASLAH_BUILD_VERSION = '20261228-remove-hero-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1300,7 +1300,6 @@ function homeHtml() {
   const internet = all.filter((pr) => productGroup(pr) === 'internet');
   const entertainment = all.filter((pr) => productGroup(pr) === 'entertainment');
   const devices = all.filter((pr) => productGroup(pr) === 'devices');
-  const wa = whatsappLink('السلام عليكم متجر وصلة Q 👋 أود فحص التغطية في موقعي ومقارنة عروض STC وموبايلي وزين وسلام واختيار الأنسب لي.');
   const section = (title, items, sub) => items.length ? `<section class="section ref-all-products">
       <div class="section-head ref-section-head"><div><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div><button class="view-all" data-action="nav" data-view="search">الفلاتر والمقارنة ‹</button></div>
       <div class="grid ref-grid">${items.map(productCard).join('')}</div>
@@ -1311,15 +1310,6 @@ function homeHtml() {
       <input id="homeSearch" type="search" placeholder="ابحث عن عرض، شركة، اشتراك..." value="${esc(state.query)}" aria-label="البحث في المتجر">
       <button class="ref-search-filter" data-action="nav" data-view="search" aria-label="كل الفلاتر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
     </div>
-    <section class="decision-hero" aria-label="ابدأ من هنا">
-      <h1>قارن عروض STC وموبايلي وزين وسلام، وافحص تغطيتك أولاً</h1>
-      <p>أرسل مدينتك وحيّك ونراجع الخيارات المناسبة لموقعك، ويصلك المندوب للتركيب والتفعيل، وتجرّب الخدمة من يومين إلى ثلاثة أيام قبل القرار.</p>
-      <div class="decision-actions">
-        <button class="btn primary decision-btn" data-action="open-request" data-type="coverage">📍 افحص تغطيتي</button>
-        ${wa ? `<a class="btn decision-btn decision-wa" href="${esc(wa)}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}
-      </div>
-      <p class="decision-note">التصفح وفحص التغطية دون تسجيل؛ التسجيل برقم الجوال عند إرسال الطلب أو استخدام المساعد فقط.</p>
-    </section>
     ${bannerSliderHtml()}
     ${state.settings.announcement ? `<div class="announcement">${esc(state.settings.announcement)}</div>` : ''}
     ${modeNoteHtml()}
@@ -2211,7 +2201,7 @@ function positionBottomNavWave(){
   if(!W||!H)return;
   wave.setAttribute('viewBox','0 0 '+W+' '+H);
   const draw=cx=>{
-    path.setAttribute('d',wavePath(W,H,cx,18,Math.min(30,H-26),0));
+    path.setAttribute('d',wavePath(W,H,cx,0,Math.min(30,H-26),0));
     bubble.style.left=(cx-bubble.offsetWidth/2)+'px';
   };
   const target=active.offsetLeft+active.offsetWidth/2;

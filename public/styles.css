@@ -1673,15 +1673,6 @@ html[data-color-theme="pink"] .offers-ticker.top-ticker{background:linear-gradie
 html[data-theme="dark"] body .offers-ticker.top-ticker{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 42%,rgba(0,0,0,.5)),linear-gradient(90deg,#0a0a0e,#1a0508 38%,#2a0a0d 68%,#0a0a0e)!important;border-top-color:rgba(255,77,77,.35);border-bottom-color:rgba(255,77,77,.35);color:#fff!important}
 
 /* ===== Top-5 storefront improvements (2026-12-28) ===== */
-.decision-hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#0a9d6c,#067a54 55%,#045c3a);color:#fff;padding:22px;margin:12px 0 14px;box-shadow:0 14px 30px rgba(6,122,84,.25)}
-.decision-hero::before{content:"";position:absolute;inset:-40% auto auto -10%;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 65%);pointer-events:none}
-.decision-hero h1{margin:0 0 8px;font-size:calc(clamp(20px,5.6vw,27px) * var(--font-scale,1));line-height:1.4;position:relative}
-.decision-hero p{margin:0 0 14px;opacity:.95;line-height:1.7;font-size:calc(13.5px * var(--font-scale,1));position:relative}
-.decision-actions{display:flex;gap:10px;flex-wrap:wrap;position:relative}
-.decision-btn{flex:1 1 140px;min-height:50px;display:inline-flex;align-items:center;justify-content:center;font-size:calc(15px * var(--font-scale,1));font-weight:900;border-radius:999px;text-decoration:none}
-.decision-hero .decision-btn.primary{background:#fff;color:#067a54;border:0}
-.decision-wa{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.75)}
-.decision-note{margin:12px 0 0!important;font-size:calc(12px * var(--font-scale,1))!important;opacity:.9}
 .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));width:min(600px,calc(100% - 14px))}
 .bottom-nav .nav-label{white-space:nowrap}
 .price-sub{display:block;color:var(--muted);font-size:calc(11px * var(--font-scale,1));line-height:1.5;font-weight:700}
@@ -1713,8 +1704,7 @@ body.ai-chat-open .floating{display:none!important}
 .cat-circle img{object-fit:contain;padding:6px;box-sizing:border-box;background:#fff}
 .footer-links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 @media(max-width:680px){
-  .decision-hero{padding:18px 16px;border-radius:20px}
-  .bottom-nav{padding:5px 4px}
+    .bottom-nav{padding:5px 4px}
   .nav-btn{font-size:calc(9.5px * var(--font-scale,1));min-height:44px}
   .nav-btn.home{width:50px;height:50px;margin-top:-18px}
   .floating{bottom:calc(88px + env(safe-area-inset-bottom))}
@@ -2071,3 +2061,12 @@ html[data-theme="dark"] .ticker-fade-end{background:linear-gradient(270deg,rgba(
   .pro-ticker .ticker-track{animation:none;transform:none}
   .ticker-card{transition:none}
 }
+
+/* Remove transparent frame above bottom nav (owner request 2026-12-28):
+   no backdrop blur or drop-shadow band over the fixed full-width bar;
+   the wave top edge sits at the bar top, dip only around the circle. */
+.bottom-nav.alqaim-nav{
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.nav-wave{filter:none!important}
+html[data-theme="dark"] .nav-wave{filter:none!important}
