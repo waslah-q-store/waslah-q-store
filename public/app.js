@@ -113,6 +113,28 @@ const OPERATORS = [
   { value: 'Devices', label: 'الأجهزة' }
 ];
 const OPERATOR_LABELS = { STC: 'STC', Mobily: 'موبايلي', Zain: 'زين', Salam: 'سلام', Netflix: 'نتفلكس', Shahid: 'شاهد', Devices: 'الأجهزة' };
+// Real current brand logos (owner request 2026-12-28), stored in the site
+// itself so they never break for customers. Sources: STC/Mobily/Zain/
+// Netflix/Shahid via Wikimedia/Wikipedia files of the official marks,
+// Salam from salam.sa official site asset. A dashboard upload (saved as
+// {url,custom:true}) or an external http(s) logo URL still overrides these
+// defaults; legacy dashboard category artwork (data:image/jpeg) no longer
+// hides the real logos in the categories row or the ticker.
+const DEFAULT_COMPANY_LOGOS = {
+  STC: 'public/assets/logos/stc.svg',
+  Mobily: 'public/assets/logos/mobily.svg',
+  Zain: 'public/assets/logos/zain.svg',
+  Salam: 'public/assets/logos/salam.svg',
+  Netflix: 'public/assets/logos/netflix.svg',
+  Shahid: 'public/assets/logos/shahid.svg'
+};
+function companyLogoUrl(operator, logos) {
+  const v = logos && logos[operator];
+  if (v && typeof v === 'object' && v.url) return v.url;
+  if (typeof v === 'string' && /^https?:\/\//.test(v)) return v;
+  if (DEFAULT_COMPANY_LOGOS[operator]) return DEFAULT_COMPANY_LOGOS[operator];
+  return typeof v === 'string' ? v : '';
+}
 const REQUEST_STATUSES = { new: 'جديد', contacted: 'تم استلام طلبك وجاري تنفيذه', completed: 'مكتمل', cancelled: 'ملغي' };
 const DEFAULT_FONT_FAMILY = 'system';
 const SYSTEM_FONT_STACK = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif';
@@ -1217,7 +1239,7 @@ function companiesHtml(){
  const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6',Devices:'#107c10'};
  const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد',Devices:'🎮'};
  const activeOp=state.view==='company'?(state.company||'STC'):(state.company||'');
- return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row"><svg class="cat-wave" preserveAspectRatio="none" aria-hidden="true"><path class="cat-wave-path" d=""/></svg>${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;const active=o.value===activeOp;return `<button class="cat-item${active?' active':''}" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}" aria-pressed="${active}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
+ return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row"><svg class="cat-wave" preserveAspectRatio="none" aria-hidden="true"><path class="cat-wave-path" d=""/></svg>${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;const active=o.value===activeOp;return `<button class="cat-item${active?' active':''}" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}" aria-pressed="${active}"><span class="cat-circle${companyLogoUrl(o.value,logos)?' has-logo':''}" data-operator="${o.value}" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${companyLogoUrl(o.value,logos)?`<img class="cat-logo" src="${esc(companyLogoUrl(o.value,logos))}" alt="شعار ${esc(o.label)}" loading="lazy">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
@@ -1238,11 +1260,12 @@ function tickerHtml(){
   const logos=(state.settings&&state.settings.companyLogos)||{};
   const card=(pr,duplicate)=>{
     const price=priceLabel(pr);
-    const logo=logos[pr.operator]
-      ? `<img src="${esc(logos[pr.operator])}" alt="${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}" loading="lazy">`
+    const logoUrl=companyLogoUrl(pr.operator,logos);
+    const logo=logoUrl
+      ? `<img src="${esc(logoUrl)}" alt="شعار ${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}" loading="lazy">`
       : `<span class="ticker-logo-glyph">${glyph[pr.operator]||esc(OPERATOR_LABELS[pr.operator]||pr.operator)}</span>`;
     return `<button type="button" class="ticker-card" style="--ticker-accent:${accents[pr.operator]||'#067a54'};--ticker-pastel:${pastels[pr.operator]||'#e6fcf5'}" data-action="detail-product" data-id="${pr.id}" ${duplicate?'tabindex="-1" aria-hidden="true"':`aria-label="تفاصيل ${esc(pr.name)}"`}>
-      <span class="ticker-logo">${logo}</span>
+      <span class="ticker-logo" data-operator="${pr.operator}">${logo}</span>
       <span class="ticker-copy">
         <span class="ticker-operator">${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}</span>
         <span class="ticker-name">${esc(pr.name)}</span>
@@ -1601,7 +1624,7 @@ function adminSectionsHtml(db){
   </tbody></table></div></div>`;
  }
  return `<div class="form-card"><h3 style="margin-top:0">الأقسام</h3><p class="sub">اضغط على أي شركة أو قسم لفتح جميع عروضه وترتيبها داخلها، أو غيّر صورة القسم وستظهر في واجهة المتجر مباشرة.</p>
- <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${OPERATORS.filter(o=>o.value!=='all').map(o=>{const count=(db.products||[]).filter(row=>row.operator===o.value).length;return `<div><div style="border-radius:22px;overflow:hidden;background:#141419;border:1px solid #26262e;color:#fff;text-align:center;padding-bottom:12px"><button data-action="admin-open-section" data-company="${o.value}" aria-label="فتح عروض ${esc(o.label)}" style="display:block;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit">${logos[o.value]?`<img src="${esc(logos[o.value])}" style="width:100%;aspect-ratio:4/4.6;object-fit:cover;display:block">`:`<span style="display:flex;aspect-ratio:4/4.6;align-items:center;justify-content:center;font-size:30px;font-weight:950">${o.label}</span>`}<strong style="display:block;margin-top:10px">${o.label}</strong><span style="display:block;margin-top:4px;opacity:.85">${count} ${count===1?'عرض':'عروض'} · اضغط لفتح العروض وترتيبها</span></button><label class="btn" style="margin-top:8px;cursor:pointer">تغيير الصورة<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label></div><div style="display:flex;gap:6px;margin-top:8px"><input class="input" placeholder="أو الصق رابط صورة خارجي" data-logo-url="${o.value}" style="flex:1"><button class="btn" data-action="save-logo-url" data-company="${o.value}">حفظ الرابط</button></div></div>`}).join('')}</div></div>`;
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${OPERATORS.filter(o=>o.value!=='all').map(o=>{const count=(db.products||[]).filter(row=>row.operator===o.value).length;return `<div><div style="border-radius:22px;overflow:hidden;background:#141419;border:1px solid #26262e;color:#fff;text-align:center;padding-bottom:12px"><button data-action="admin-open-section" data-company="${o.value}" aria-label="فتح عروض ${esc(o.label)}" style="display:block;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit">${companyLogoUrl(o.value,logos)?`<img src="${esc(companyLogoUrl(o.value,logos))}" style="width:100%;aspect-ratio:4/4.6;object-fit:contain;padding:18px;box-sizing:border-box;background:${o.value==='Salam'?'#045c3a':'#fff'};display:block">`:`<span style="display:flex;aspect-ratio:4/4.6;align-items:center;justify-content:center;font-size:30px;font-weight:950">${o.label}</span>`}<strong style="display:block;margin-top:10px">${o.label}</strong><span style="display:block;margin-top:4px;opacity:.85">${count} ${count===1?'عرض':'عروض'} · اضغط لفتح العروض وترتيبها</span></button><label class="btn" style="margin-top:8px;cursor:pointer">تغيير الصورة<input type="file" accept="image/*" data-logo-company="${o.value}" hidden></label></div><div style="display:flex;gap:6px;margin-top:8px"><input class="input" placeholder="أو الصق رابط صورة خارجي" data-logo-url="${o.value}" style="flex:1"><button class="btn" data-action="save-logo-url" data-company="${o.value}">حفظ الرابط</button></div></div>`}).join('')}</div></div>`;
 }
 function adminHtml() {
   if (state.authFlow === 'password-setup') return passwordSetupHtml();
@@ -2258,7 +2281,7 @@ function formDataObject(form) {
 function bindForms() {
   if(document.getElementById('pushCustomerCount')) refreshPushCount();
   const rf=document.getElementById('reviewForm'); if(rf) rf.addEventListener('submit',async e=>{e.preventDefault();if(localStorage.getItem('waslahRegistered')!=='phone'){state.forceRegister=true;state.welcomeClosed=false;toast('سجّل أولاً برقم هاتفك لإضافة تقييم');render();return;}const d=new FormData(rf);try{await sbFetch('/rest/v1/reviews',{method:'POST',body:{product_id:Number(rf.dataset.product),customer_name:localStorage.getItem('waslahCustomerName')||'عميل وصلة Q',rating:Number(d.get('rating')),comment:String(d.get('comment')||'').trim()}});toast('شكراً، تم نشر تقييمك ✅');await refreshStore();render();}catch(err){toast('تعذر نشر التقييم، حاول مرة أخرى');}});
-  document.querySelectorAll('[data-logo-company]').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{toast('جاري رفع صورة القسم...');const bmp=await createImageBitmap(f);const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);const logos={...((state.settings&&state.settings.companyLogos)||{}),[inp.dataset.logoCompany]:url};await sbFetch('/rest/v1/settings?id=eq.1',{method:'PATCH',auth:true,body:{company_logos:logos}});state.settings.companyLogos=logos;if(state.dashboard&&state.dashboard.settings)state.dashboard.settings.companyLogos=logos;toast('تم حفظ صورة القسم ✅');render();}catch(e){toast('تعذر الرفع: '+(e.message||e));}}));
+  document.querySelectorAll('[data-logo-company]').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{toast('جاري رفع صورة القسم...');const bmp=await createImageBitmap(f);const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.82);const logos={...((state.settings&&state.settings.companyLogos)||{}),[inp.dataset.logoCompany]:{url,custom:true}};await sbFetch('/rest/v1/settings?id=eq.1',{method:'PATCH',auth:true,body:{company_logos:logos}});state.settings.companyLogos=logos;if(state.dashboard&&state.dashboard.settings)state.dashboard.settings.companyLogos=logos;toast('تم حفظ صورة القسم ✅');render();}catch(e){toast('تعذر الرفع: '+(e.message||e));}}));
   const wf=document.getElementById('welcomePhoneForm'); if(wf) wf.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(wf);try{const phone=normalizeCustomerPhone(d.get('wphone'));state.customerAuthPhone=phone;localStorage.setItem('waslahCustomerPhone',phone);toast('جاري إرسال كود واتساب...');await requestCustomerOtp(phone);state.welcomeStep='code';toast('تم إرسال الكود إلى واتساب');render();}catch(err){toast(customerRpcError(err,'تعذر إرسال كود واتساب، تحقق من الرقم'));}});
   const cf=document.getElementById('welcomeCodeForm'); if(cf) cf.addEventListener('submit',async e=>{e.preventDefault();const code=String(new FormData(cf).get('wcode')||'').replace(/[^0-9]/g,'');try{const result=await sbFetch('/rest/v1/rpc/verify_customer_phone_otp',{method:'POST',body:{p_phone:state.customerAuthPhone,p_code:code}});if(!result||!result.session_token)throw new Error('الكود غير صحيح');saveCustomerSession(result.session_token,result.phone||state.customerAuthPhone);localStorage.setItem('waslahRegistered','phone');state.forceRegister=false;state.welcomeClosed=true;state.welcomeStep='';toast('تم التسجيل برقم هاتفك ✅');render();}catch(err){toast(customerRpcError(err,'الكود غير صحيح أو منتهي'));}});
   const aiChatForm = document.getElementById('aiChatForm');

@@ -2070,3 +2070,42 @@ html[data-theme="dark"] .ticker-fade-end{background:linear-gradient(270deg,rgba(
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .nav-wave{filter:none!important}
 html[data-theme="dark"] .nav-wave{filter:none!important}
+
+/* Real company logos in 3D glossy category circles (owner request
+   2026-12-28): whole logo contained, never cropped, ring + depth +
+   gloss, Alqaim wave and raised selected circle kept. Salam's official
+   mark is white text, so its circle is deep green. */
+.cat-item .cat-circle.has-logo{
+  position:relative;overflow:hidden;
+  background:radial-gradient(circle at 32% 24%,#ffffff 0%,#f4f8f6 55%,#dfe9e4 100%)!important;
+  border:2.5px solid #fff;
+  box-shadow:0 10px 18px rgba(16,42,67,.20),0 3px 6px rgba(16,42,67,.14),
+    inset 0 2px 3px rgba(255,255,255,.95),inset 0 -7px 12px rgba(16,42,67,.12)}
+.cat-item .cat-circle.has-logo::before{
+  content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:none;
+  border:1.5px solid rgba(6,122,84,.20);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.9)}
+.cat-item .cat-circle.has-logo::after{
+  content:"";position:absolute;left:12%;right:34%;top:6%;height:38%;
+  border-radius:50%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));
+  transform:rotate(-18deg)}
+.cat-item .cat-circle.has-logo .cat-logo{
+  width:100%;height:100%;object-fit:contain;padding:7px;box-sizing:border-box;
+  background:transparent;position:relative;z-index:1;
+  filter:drop-shadow(0 2px 2px rgba(16,42,67,.18))}
+.cat-item .cat-circle.has-logo[data-operator="Mobily"] .cat-logo{padding:4px 9px}
+.cat-item .cat-circle.has-logo[data-operator="Netflix"] .cat-logo{padding:5px 13px}
+.cat-item .cat-circle.has-logo[data-operator="Salam"]{
+  background:radial-gradient(circle at 32% 24%,#0a9d6c 0%,#067a54 55%,#045c3a 100%)!important}
+.cat-item .cat-circle.has-logo[data-operator="Salam"]::before{border-color:rgba(255,255,255,.35)}
+.cat-item.active .cat-circle.has-logo{
+  box-shadow:0 0 0 2.5px #0a9d6c,0 16px 26px rgba(10,157,108,.40),
+    inset 0 2px 3px rgba(255,255,255,.95),inset 0 -7px 12px rgba(16,42,67,.12)}
+.ticker-logo[data-operator="Salam"]{
+  background:radial-gradient(circle at 32% 24%,#0a9d6c,#045c3a 75%)}
+.ticker-logo img{object-fit:contain}
+html[data-theme="dark"] .cat-item .cat-circle.has-logo{border-color:#23232b}
+html[data-theme="dark"] .cat-item.active .cat-circle.has-logo{
+  box-shadow:0 0 0 2.5px #ff4d4d,0 16px 26px rgba(255,77,77,.35),
+    inset 0 2px 3px rgba(255,255,255,.9)}
