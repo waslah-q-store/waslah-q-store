@@ -2172,3 +2172,10 @@ html[data-theme="dark"] .pro-ticker .ticker-card{background:#1c1c24;box-shadow:n
 @media(prefers-reduced-motion:reduce){
   .pro-ticker .ticker-track{animation:none}
 }
+
+/* waslah-no-zoom (owner request 2026-12-29): fixed page scale.
+   pan-x/pan-y keep normal scrolling and horizontal swipes, while
+   pinch-zoom and double-tap zoom are disabled. Search field text is
+   16px so iPhone does not auto-zoom when it is tapped. */
+html,body{touch-action:pan-x pan-y}
+.ref-search input{font-size:16px}

@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261229-customer-browse-alert-1';
+const WASLAH_BUILD_VERSION = '20261229-no-zoom-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -74,6 +74,22 @@ const WASLAH_BUILD_VERSION = '20261229-customer-browse-alert-1';
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkForNewBuild();
   });
+})();
+
+
+// Fixed page scale (owner request 2026-12-29): pinch / double-tap must not
+// zoom the storefront or dashboard; the page stays exactly as designed.
+// Normal one-finger vertical scrolling, horizontal section/slider swipes and
+// typing in fields are untouched. iOS Safari ignores user-scalable=no, so
+// its gesture events and multi-touch moves are blocked here as well.
+(function waslahNoZoom() {
+  const block = (e) => { if (e.cancelable) e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
+    document.addEventListener(type, block, { passive: false });
+  });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) block(e);
+  }, { passive: false });
 })();
 
 // No-copy on the customer storefront (owner request 2026-12-21): long-press
