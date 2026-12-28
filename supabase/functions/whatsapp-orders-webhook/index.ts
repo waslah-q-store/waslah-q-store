@@ -524,6 +524,29 @@ function summarizeMessages(value: unknown): unknown {
 async function handleDiag(deps: HandlerDependencies, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const action = url.searchParams.get("action") || "";
+  if (action === "check-account" || action === "chat-history") {
+    const chatId = url.searchParams.get("chatId") || "";
+    const { apiUrl, idInstance, token } = await greenCredentials(deps);
+    const fetchFn = deps.fetchFn || fetch;
+    const method = action === "check-account" ? "checkAccount" : "getChatHistory";
+    const res = await fetchWithTimeout(
+      `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}/${method}/${token}`,
+      { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action === "check-account"
+          ? { phoneNumber: chatId.replace(/[^0-9]/g, "") }
+          : { chatId, count: 20 }) },
+      20000, fetchFn);
+    const text = await res.text();
+    let body: unknown; try { body = JSON.parse(text); } catch { body = text.slice(0, 500); }
+    if (Array.isArray(body)) {
+      body = body.map((m) => { const r = (m || {}) as JsonRecord; return {
+        timestamp: r.timestamp, idMessage: r.idMessage, type: r.type,
+        typeMessage: r.typeMessage, statusMessage: r.statusMessage,
+        textLength: typeof r.textMessage === "string" ? r.textMessage.length : undefined,
+        fileName: r.fileName, downloadUrl: r.downloadUrl ? "present" : undefined }; });
+    }
+    return jsonResponse(200, { ok: true, diag: true, action, status: res.status, body });
+  }
   const out: JsonRecord = { ok: true, diag: true, nowIso: new Date().toISOString(),
     riyadh: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
     env: {
