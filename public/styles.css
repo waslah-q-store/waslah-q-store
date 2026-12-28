@@ -1884,3 +1884,48 @@ html[data-theme="dark"] .bottom-nav.alqaim-nav .nav-btn.active{color:#ff8a7a!imp
 @media(prefers-reduced-motion:reduce){
   .nav-bubble,.nav-bubble-icon{animation:none}
   .cat-item .cat-circle,.bottom-nav.alqaim-nav .nav-icon{transition:none}}
+
+
+/* ===== Fixed full-width headers (owner request 2026-12-28) =====
+   Top and bottom bars are pinned edge to edge, not floating: no side
+   margins, no detached rounded corners. The Alqaim wave dip and gliding
+   raised circle stay in the section bar and the bottom nav. */
+.ref-header{
+  position:sticky!important;top:0!important;left:0!important;right:0!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  padding:env(safe-area-inset-top,0px) 0 0!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(246,251,249,.96))!important;
+  border:0!important;border-bottom:1px solid rgba(10,157,108,.16)!important;
+  border-radius:0!important;box-shadow:0 6px 18px rgba(6,92,58,.08)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25)}
+@media(display-mode:standalone){
+  .ref-header{padding-top:max(env(safe-area-inset-top,0px),20px)!important}}
+.ref-header .header-inner{
+  width:100%!important;max-width:none!important;margin:0!important;
+  padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="dark"] .ref-header{
+  background:linear-gradient(180deg,rgba(18,18,23,.98),rgba(10,10,14,.96))!important;
+  border-bottom-color:rgba(255,77,77,.22)!important;box-shadow:0 6px 18px rgba(0,0,0,.45)!important}
+html[data-theme="dark"] .ref-header .header-inner{background:transparent!important;border:0!important;box-shadow:none!important}
+/* Section bar also spans the full width, wave flush with both edges */
+.ref-cats{margin-inline:calc(-1 * max(var(--page-pad),env(safe-area-inset-right))) calc(-1 * max(var(--page-pad),env(safe-area-inset-left)))}
+.cat-wave{filter:drop-shadow(0 8px 14px rgba(6,92,58,.14))}
+html[data-theme="dark"] .cat-wave{filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+/* Bottom nav pinned to the bottom edge, full width, safe-area inside */
+.bottom-nav.alqaim-nav{
+  left:0!important;right:0!important;bottom:0!important;transform:none!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  height:calc(74px + env(safe-area-inset-bottom))!important;
+  border-radius:0!important}
+.nav-wave{filter:drop-shadow(0 -6px 14px rgba(6,92,58,.16))}
+html[data-theme="dark"] .nav-wave{filter:drop-shadow(0 -6px 14px rgba(0,0,0,.55))}
+.bottom-nav.alqaim-nav .nav-btn{padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}
+.floating{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+.ai-chat-launcher{bottom:calc(148px + env(safe-area-inset-bottom))!important}
+.compare-tray{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+@media(max-width:680px){
+  .floating{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+  .ai-chat-launcher{bottom:calc(144px + env(safe-area-inset-bottom))!important}
+  .compare-tray{bottom:calc(84px + env(safe-area-inset-bottom))!important}}

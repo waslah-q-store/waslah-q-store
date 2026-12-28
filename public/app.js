@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-alqaim-header-2';
+const WASLAH_BUILD_VERSION = '20261228-fixed-headers-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -2169,7 +2169,7 @@ function positionCatCurve(){
   const W=row.clientWidth,H=row.clientHeight;
   if(!W||!H)return;
   wave.setAttribute('viewBox','0 0 '+W+' '+H);
-  const draw=cx=>path.setAttribute('d',wavePath(W,H,cx,30,Math.min(32,H-44),24));
+  const draw=cx=>path.setAttribute('d',wavePath(W,H,cx,30,Math.min(32,H-44),0));
   if(!active){draw(W/2);state.catWaveCx=null;return;}
   const target=active.offsetLeft+active.offsetWidth/2;
   animateWave('catWaveCx',draw,target);
@@ -2186,7 +2186,7 @@ function positionBottomNavWave(){
   if(!W||!H)return;
   wave.setAttribute('viewBox','0 0 '+W+' '+H);
   const draw=cx=>{
-    path.setAttribute('d',wavePath(W,H,cx,18,Math.min(30,H-26),24));
+    path.setAttribute('d',wavePath(W,H,cx,18,Math.min(30,H-26),0));
     bubble.style.left=(cx-bubble.offsetWidth/2)+'px';
   };
   const target=active.offsetLeft+active.offsetWidth/2;
