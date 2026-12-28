@@ -550,6 +550,7 @@ async function handleDiag(deps: HandlerDependencies, request: Request): Promise<
     "whatsapp_ai_chats?select=chat_id,opted_out,reply_times,updated_at&order=updated_at.desc&limit=20"); }
   catch (e) { out.chatsError = String(e).slice(0, 300); }
 
+  if ((url.searchParams.get("part") || "") === "basic" && !action) return jsonResponse(200, out);
   out.stage = "green-settings";
   const settingsRes = await greenGet(deps, "getSettings") as JsonRecord;
   const gs = (settingsRes.body || {}) as JsonRecord;
