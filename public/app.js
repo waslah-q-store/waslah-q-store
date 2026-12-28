@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-remove-hero-1';
+const WASLAH_BUILD_VERSION = '20261228-no-compare-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1134,7 +1134,6 @@ function productCard(product) {
     ? Math.round((1 - product.price / product.compareAt) * 100) : 0;
   const price = priceLabel(product);
   const terms = productTerms(product).slice(0, 2);
-  const inCompare = state.compareIds.includes(product.id);
   return `<article class="card ref-card">
     <div class="card-media-wrap">
       <button class="card-media" data-action="detail-product" data-id="${product.id}" aria-label="تفاصيل ${esc(product.name)}">
@@ -1154,7 +1153,6 @@ function productCard(product) {
       <div class="stock">${esc(stockLabel(product))}</div>
       <div class="card-actions">
         <button class="btn primary order-glass" data-action="request-product" data-id="${product.id}" ${available ? '' : 'disabled'}>اطلب الآن</button>
-        <button class="btn compare-btn ${inCompare ? 'active' : ''}" data-action="toggle-compare" data-id="${product.id}" aria-pressed="${inCompare}">${inCompare ? '✓ في المقارنة' : 'قارن'}</button>
       </div>
     </div>
   </article>`;
