@@ -486,9 +486,148 @@ async function handlePrivateAiReply(
     : reply);
 }
 
+// TEMP-DIAG-HOOK (remove after diagnosis): key-hash protected, no secrets returned.
+const DIAG_KEY_SHA256 = "96f26897725a9f27edc3b25bd26699aa99bfb07167c575fa81b4ce51a3d302c7";
+async function diagAuthorized(request: Request): Promise<boolean> {
+  const provided = request.headers.get("x-diag-key") || "";
+  if (!provided) return false;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(provided));
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex === DIAG_KEY_SHA256;
+}
+async function greenGet(deps: HandlerDependencies, method: string, query = ""): Promise<unknown> {
+  const { apiUrl, idInstance, token } = await greenCredentials(deps);
+  if (!apiUrl || !idInstance || !token) return { error: "no_credentials" };
+  const fetchFn = deps.fetchFn || fetch;
+  const res = await fetchWithTimeout(
+    `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}/${method}/${token}${query}`,
+    { method: "GET" }, 15000, fetchFn,
+  );
+  const text = await res.text();
+  try { return { status: res.status, body: JSON.parse(text) }; }
+  catch { return { status: res.status, body: text.slice(0, 500) }; }
+}
+function summarizeMessages(value: unknown): unknown {
+  const body = (value as JsonRecord)?.body;
+  if (!Array.isArray(body)) return value;
+  return body.slice(0, 30).map((m) => {
+    const r = (m || {}) as JsonRecord;
+    return {
+      timestamp: r.timestamp, idMessage: r.idMessage, chatId: r.chatId,
+      senderId: r.senderId, senderName: r.senderName, typeMessage: r.typeMessage,
+      textLength: typeof r.textMessage === "string" ? r.textMessage.length : undefined,
+      statusMessage: r.statusMessage, downloadUrl: r.downloadUrl ? "present" : undefined,
+      fileName: r.fileName,
+    };
+  });
+}
+async function handleDiag(deps: HandlerDependencies, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const action = url.searchParams.get("action") || "";
+  const out: JsonRecord = { ok: true, diag: true, nowIso: new Date().toISOString(),
+    riyadh: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
+    env: {
+      webhookTokenSet: Boolean(envValue(deps, "WHATSAPP_WEBHOOK_TOKEN")),
+      geminiSet: Boolean(envValue(deps, "GEMINI_API_KEY")),
+      groupIdSet: Boolean(envValue(deps, "WHATSAPP_ORDERS_GROUP_ID")),
+    } };
+  try {
+    out.settings = await supabaseRest(deps,
+      "settings?select=whatsapp_ai_enabled,whatsapp,whatsapp_out_of_hours_voice_enabled,whatsapp_work_start,whatsapp_work_end,whatsapp_out_of_hours_voice_url&id=eq.1&limit=1");
+  } catch (e) {
+    out.settingsError = String(e).slice(0, 300);
+    try { out.settings = await supabaseRest(deps,
+      "settings?select=whatsapp_ai_enabled,whatsapp&id=eq.1&limit=1"); }
+    catch (e2) { out.settingsFallbackError = String(e2).slice(0, 300); }
+  }
+  try { out.processed = await supabaseRest(deps,
+    "whatsapp_ai_processed?select=id_message,created_at&order=created_at.desc&limit=40"); }
+  catch (e) { out.processedError = String(e).slice(0, 300); }
+  try { out.chats = await supabaseRest(deps,
+    "whatsapp_ai_chats?select=chat_id,opted_out,reply_times,updated_at&order=updated_at.desc&limit=20"); }
+  catch (e) { out.chatsError = String(e).slice(0, 300); }
+
+  const settingsRes = await greenGet(deps, "getSettings") as JsonRecord;
+  const gs = (settingsRes.body || {}) as JsonRecord;
+  const envToken = envValue(deps, "WHATSAPP_WEBHOOK_TOKEN");
+  const greenToken = String(gs.webhookUrlToken || "").replace(/^Bearer\s+/i, "");
+  out.green = {
+    getSettingsStatus: settingsRes.status,
+    wid: gs.wid,
+    webhookUrl: String(gs.webhookUrl || "").split("?")[0],
+    webhookUrlTokenPresent: Boolean(greenToken),
+    webhookTokenMatchesEnv: Boolean(envToken) && greenToken === envToken,
+    incomingWebhook: gs.incomingWebhook,
+    outgoingWebhook: gs.outgoingWebhook,
+    outgoingMessageWebhook: gs.outgoingMessageWebhook,
+    outgoingAPIMessageWebhook: gs.outgoingAPIMessageWebhook,
+    stateWebhook: gs.stateWebhook,
+    delaySendMessagesMilliseconds: gs.delaySendMessagesMilliseconds,
+    markIncomingMessagesReaded: gs.markIncomingMessagesReaded,
+    markIncomingMessagesReadedOnReply: gs.markIncomingMessagesReadedOnReply,
+  };
+  out.greenState = await greenGet(deps, "getStateInstance");
+  out.lastIncoming = summarizeMessages(await greenGet(deps, "lastIncomingMessages", "?minutes=240"));
+  out.lastOutgoing = summarizeMessages(await greenGet(deps, "lastOutgoingMessages", "?minutes=240"));
+
+  if (action === "fix-webhook") {
+    const { apiUrl, idInstance, token } = await greenCredentials(deps);
+    const fields = ["delaySendMessagesMilliseconds","markIncomingMessagesReaded",
+      "markIncomingMessagesReadedOnReply","outgoingWebhook","outgoingMessageWebhook",
+      "outgoingAPIMessageWebhook","stateWebhook","incomingWebhook","deviceWebhook",
+      "keepOnlineStatus","pollMessageWebhook","incomingBlockWebhook",
+      "incomingMessageStatusWebhook","deletedMessageWebhook","editedMessageWebhook","callWebhook"];
+    const body: JsonRecord = {};
+    for (const f of fields) if (gs[f] !== undefined) body[f] = gs[f];
+    body.webhookUrl = "https://sbjmttpfektszhdmsgoy.supabase.co/functions/v1/whatsapp-orders-webhook";
+    body.webhookUrlToken = envToken;
+    body.incomingWebhook = "yes";
+    body.outgoingMessageWebhook = "yes";
+    const fetchFn = deps.fetchFn || fetch;
+    const res = await fetchWithTimeout(
+      `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}/setSettings/${token}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+      20000, fetchFn);
+    out.fixWebhook = { status: res.status, body: (await res.text()).slice(0, 500) };
+    const after = await greenGet(deps, "getSettings") as JsonRecord;
+    const a = (after.body || {}) as JsonRecord;
+    out.greenAfter = {
+      webhookUrl: String(a.webhookUrl || "").split("?")[0],
+      webhookUrlTokenPresent: Boolean(a.webhookUrlToken),
+      webhookTokenMatchesEnv: String(a.webhookUrlToken || "").replace(/^Bearer\s+/i, "") === envToken,
+      incomingWebhook: a.incomingWebhook,
+      outgoingMessageWebhook: a.outgoingMessageWebhook,
+    };
+  }
+  if (action === "clear-claim") {
+    const chatId = url.searchParams.get("chatId") || "";
+    const period = url.searchParams.get("period") || "";
+    try {
+      await supabaseRest(deps,
+        `whatsapp_ai_processed?id_message=eq.${encodeURIComponent(`voice:${chatId}:${period}`)}`,
+        { method: "DELETE", prefer: "return=minimal" });
+      out.clearClaim = "done";
+    } catch (e) { out.clearClaimError = String(e).slice(0, 300); }
+  }
+  if (action === "reset-optout") {
+    const chatId = url.searchParams.get("chatId") || "";
+    try {
+      await supabaseRest(deps, `whatsapp_ai_chats?chat_id=eq.${encodeURIComponent(chatId)}`,
+        { method: "PATCH", prefer: "return=minimal", body: { opted_out: false } });
+      out.resetOptout = "done";
+    } catch (e) { out.resetOptoutError = String(e).slice(0, 300); }
+  }
+  if (action === "send-voice-test") {
+    const chatId = url.searchParams.get("chatId") || "";
+    out.sendVoiceTest = chatId ? await greenSendVoice(deps, chatId, VOICE_PUBLIC_URL) : "no_chatId";
+  }
+  return jsonResponse(200, out);
+}
+
 export function createHandler(deps: HandlerDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
+      if (await diagAuthorized(request)) return await handleDiag(deps, request);
       return jsonResponse(200, { ok: true, service: "whatsapp-orders-webhook" });
     }
     if (request.method !== "POST") return ignored("method");
