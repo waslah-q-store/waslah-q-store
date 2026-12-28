@@ -225,26 +225,23 @@ export function parseTimeMinutes(value: unknown): number | null {
 }
 
 /**
- * Out-of-hours period key in Asia/Riyadh, or null during work hours.
- * The key is the Riyadh date on which the current out-of-hours period
- * started, so each customer gets the voice once per period.
+ * Voice window period key in Asia/Riyadh, or null outside the window.
+ * Mohammed set the window to 06:00-12:00 Riyadh time; the key is the
+ * Riyadh date, so each customer gets the voice once per day's window.
  */
-export function outOfHoursPeriod(nowMs: number, workStart: unknown, workEnd: unknown): string | null {
-  const start = parseTimeMinutes(workStart) ?? 9 * 60;
-  const end = parseTimeMinutes(workEnd) ?? 22 * 60;
+export function outOfHoursPeriod(nowMs: number, windowStart: unknown, windowEnd: unknown): string | null {
+  const start = parseTimeMinutes(windowStart) ?? 6 * 60;
+  const end = parseTimeMinutes(windowEnd) ?? 12 * 60;
   if (start === end) return null;
   const riyadh = new Date(nowMs + 3 * 3600 * 1000);
   const minutes = riyadh.getUTCHours() * 60 + riyadh.getUTCMinutes();
-  const inWork = start < end
+  const inWindow = start < end
     ? minutes >= start && minutes < end
     : minutes >= start || minutes < end;
-  if (inWork) return null;
-  const periodStart = new Date(riyadh);
-  // Before work starts, the period began on the previous Riyadh date
-  // (for the usual daytime schedule). For overnight schedules the
-  // out-of-hours stretch starts at workEnd on the same date.
-  if (start < end && minutes < start) periodStart.setUTCDate(periodStart.getUTCDate() - 1);
-  return periodStart.toISOString().slice(0, 10);
+  if (!inWindow) return null;
+  const periodDate = new Date(riyadh);
+  if (start > end && minutes < end) periodDate.setUTCDate(periodDate.getUTCDate() - 1);
+  return periodDate.toISOString().slice(0, 10);
 }
 
 async function handlePrivateAiReply(
@@ -336,7 +333,7 @@ async function handlePrivateAiReply(
     return ignored("customer_opted_out");
   }
 
-  // Out-of-hours voice: once per customer per out-of-hours period,
+  // Voice window 06:00-12:00 Riyadh: once per customer per day,
   // private chats only (groups never reach here), never to Mohammed's
   // own number, and never after the customer opted out with «إيقاف».
   const ownDigits = String(settings.whatsapp || "").replace(/[^0-9]/g, "");

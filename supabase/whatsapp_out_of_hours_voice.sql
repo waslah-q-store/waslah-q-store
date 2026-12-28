@@ -6,8 +6,8 @@
 
 alter table public.settings
   add column if not exists whatsapp_out_of_hours_voice_enabled boolean not null default true,
-  add column if not exists whatsapp_work_start time not null default '09:00',
-  add column if not exists whatsapp_work_end time not null default '22:00',
+  add column if not exists whatsapp_work_start time not null default '06:00',
+  add column if not exists whatsapp_work_end time not null default '12:00',
   add column if not exists whatsapp_out_of_hours_voice_url text not null
     default 'https://sbjmttpfektszhdmsgoy.supabase.co/storage/v1/object/public/waslah-audio/waslah-q-out-of-hours-voice.mp3';
 

@@ -173,9 +173,10 @@ console.log('whatsapp ai reply tests passed');
 
 
 // Out-of-hours voice: period math (Asia/Riyadh = UTC+3).
-assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 3, 0), '09:00', '22:00'), '2026-12-27'); // 06:00 Riyadh
-assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 9, 0), '09:00', '22:00'), null); // 12:00 Riyadh, in work
-assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 20, 30), '09:00', '22:00'), '2026-12-28'); // 23:30 Riyadh
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 3, 0), '06:00', '12:00'), '2026-12-28'); // 06:00 Riyadh, window opens
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 8, 59), '06:00', '12:00'), '2026-12-28'); // 11:59 Riyadh
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 9, 0), '06:00', '12:00'), null); // 12:00 Riyadh, window closed
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 2, 59), '06:00', '12:00'), null); // 05:59 Riyadh
 
 
 // Out-of-hours voice sent once per period, AI reply still follows.
@@ -198,9 +199,7 @@ assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 20, 30), '09:00', '22:00'),
       whatsapp_ai_enabled: true, store_name: 'وصلة Q', coverage_note: '', trial_days: '',
       whatsapp: '966566677336',
       whatsapp_out_of_hours_voice_enabled: true,
-      // Work window that excludes the current Riyadh time whatever it is:
-      // start=end is treated as always-in-work, so use a 1-minute window
-      // far from now via dynamic values below.
+      // Voice window covering the current Riyadh time (dynamic below).
       whatsapp_work_start: workStart, whatsapp_work_end: workEnd,
       whatsapp_out_of_hours_voice_url: 'https://example.supabase.co/storage/v1/object/public/waslah-audio/waslah-q-out-of-hours-voice.mp3',
     }]);
@@ -217,12 +216,11 @@ assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 20, 30), '09:00', '22:00'),
     if (href.includes('/sendMessage/')) return json({ idMessage: 'OUT1' });
     throw new Error(`Unexpected URL: ${href}`);
   };
-  // Pick a work window 3 hours ahead of current Riyadh time (1 hour long),
-  // so "now" is definitely outside work hours.
+  // Pick a voice window covering the current Riyadh time.
   const riyadhHour = new Date(Date.now() + 3 * 3600 * 1000).getUTCHours();
   const fmt = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
-  const workStart = fmt(riyadhHour + 3);
-  const workEnd = fmt(riyadhHour + 4);
+  const workStart = fmt(riyadhHour - 1);
+  const workEnd = fmt(riyadhHour + 2);
   const handler = createHandler({ env: voiceEnv, fetchFn: voiceFetch });
   const priv = (id) => webhook({
     typeWebhook: 'incomingMessageReceived', idMessage: id,

@@ -78,11 +78,11 @@ where not exists (
 );
 
 -- صوت خارج الدوام على واتساب (2026-12-28): إعدادات الدوام في اللوحة،
--- افتراضياً 09:00-22:00 بتوقيت الرياض، ومرة واحدة لكل عميل في الفترة.
+-- من 06:00 صباحاً إلى 12:00 ظهراً بتوقيت الرياض كما حدد محمد، ومرة واحدة لكل عميل في الفترة.
 alter table public.settings
   add column if not exists whatsapp_out_of_hours_voice_enabled boolean not null default true,
-  add column if not exists whatsapp_work_start time not null default '09:00',
-  add column if not exists whatsapp_work_end time not null default '22:00',
+  add column if not exists whatsapp_work_start time not null default '06:00',
+  add column if not exists whatsapp_work_end time not null default '12:00',
   add column if not exists whatsapp_out_of_hours_voice_url text not null
     default 'https://sbjmttpfektszhdmsgoy.supabase.co/storage/v1/object/public/waslah-audio/waslah-q-out-of-hours-voice.mp3',
   add column if not exists whatsapp_out_of_hours_test_requested boolean not null default false;
@@ -119,3 +119,9 @@ create policy waslah_audio_temp_update on storage.objects
 update public.settings set whatsapp_out_of_hours_test_requested = true where id = 1;
 
 notify pgrst, 'reload schema';
+
+-- ساعات إرسال الصوت كما حددها محمد: 6:00 صباحاً إلى 12:00 ظهراً (الرياض).
+update public.settings
+   set whatsapp_work_start = '06:00', whatsapp_work_end = '12:00',
+       whatsapp_out_of_hours_voice_enabled = true
+ where id = 1;
