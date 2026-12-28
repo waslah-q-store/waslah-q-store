@@ -175,7 +175,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms: number, fetc
   finally { clearTimeout(timer); }
 }
 
-async function greenSend(deps: HandlerDependencies, chatId: string, message: string): Promise<boolean> {
+async function greenCredentials(deps: HandlerDependencies) {
   let apiUrl = envValue(deps, "GREEN_API_URL");
   let idInstance = envValue(deps, "GREEN_API_ID_INSTANCE");
   let token = envValue(deps, "GREEN_API_TOKEN");
@@ -187,6 +187,11 @@ async function greenSend(deps: HandlerDependencies, chatId: string, message: str
     idInstance = String(creds.waslah_green_id_instance || "");
     token = String(creds.waslah_green_api_token || "");
   }
+  return { apiUrl, idInstance, token };
+}
+
+async function greenSend(deps: HandlerDependencies, chatId: string, message: string): Promise<boolean> {
+  const { apiUrl, idInstance, token } = await greenCredentials(deps);
   if (!apiUrl || !idInstance || !token) return false;
   const fetchFn = deps.fetchFn || fetch;
   const res = await fetchWithTimeout(
@@ -196,6 +201,50 @@ async function greenSend(deps: HandlerDependencies, chatId: string, message: str
     10000, fetchFn,
   );
   return res.ok;
+}
+
+async function greenSendVoice(deps: HandlerDependencies, chatId: string, urlFile: string): Promise<boolean> {
+  const { apiUrl, idInstance, token } = await greenCredentials(deps);
+  if (!apiUrl || !idInstance || !token || !urlFile) return false;
+  const fetchFn = deps.fetchFn || fetch;
+  const res = await fetchWithTimeout(
+    `${apiUrl.replace(/\/$/, "")}/waInstance${idInstance}/sendFileByUrl/${token}`,
+    { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chatId, urlFile, fileName: "waslah-q-out-of-hours-voice.mp3" }) },
+    20000, fetchFn,
+  );
+  return res.ok;
+}
+
+/** Minutes since midnight for an HH:MM[:SS] value, or null when invalid. */
+export function parseTimeMinutes(value: unknown): number | null {
+  const match = String(value || "").match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const minutes = Number(match[1]) * 60 + Number(match[2]);
+  return minutes >= 0 && minutes < 24 * 60 ? minutes : null;
+}
+
+/**
+ * Out-of-hours period key in Asia/Riyadh, or null during work hours.
+ * The key is the Riyadh date on which the current out-of-hours period
+ * started, so each customer gets the voice once per period.
+ */
+export function outOfHoursPeriod(nowMs: number, workStart: unknown, workEnd: unknown): string | null {
+  const start = parseTimeMinutes(workStart) ?? 9 * 60;
+  const end = parseTimeMinutes(workEnd) ?? 22 * 60;
+  if (start === end) return null;
+  const riyadh = new Date(nowMs + 3 * 3600 * 1000);
+  const minutes = riyadh.getUTCHours() * 60 + riyadh.getUTCMinutes();
+  const inWork = start < end
+    ? minutes >= start && minutes < end
+    : minutes >= start || minutes < end;
+  if (inWork) return null;
+  const periodStart = new Date(riyadh);
+  // Before work starts, the period began on the previous Riyadh date
+  // (for the usual daytime schedule). For overnight schedules the
+  // out-of-hours stretch starts at workEnd on the same date.
+  if (start < end && minutes < start) periodStart.setUTCDate(periodStart.getUTCDate() - 1);
+  return periodStart.toISOString().slice(0, 10);
 }
 
 async function handlePrivateAiReply(
@@ -211,13 +260,24 @@ async function handlePrivateAiReply(
   const idMessage = String(payload.idMessage || "");
   if (!idMessage) return ignored("no_message_id");
 
-  // Global kill switch from the admin panel (default on after migration).
-  const settingsRows = await supabaseRest(
-    deps,
-    "settings?select=whatsapp_ai_enabled,store_name,coverage_note,trial_days&id=eq.1&limit=1",
-  ) as Array<JsonRecord>;
-  const settings = (settingsRows && settingsRows[0]) || {};
-  if (settings.whatsapp_ai_enabled === false) return ignored("ai_disabled");
+  // Admin-panel settings. The out-of-hours columns arrive with
+  // whatsapp_out_of_hours_voice.sql; until then fall back to the AI-only
+  // columns and keep the voice off rather than breaking the AI reply.
+  let settings: JsonRecord = {};
+  try {
+    const settingsRows = await supabaseRest(
+      deps,
+      "settings?select=whatsapp_ai_enabled,store_name,coverage_note,trial_days,whatsapp,whatsapp_out_of_hours_voice_enabled,whatsapp_work_start,whatsapp_work_end,whatsapp_out_of_hours_voice_url&id=eq.1&limit=1",
+    ) as Array<JsonRecord>;
+    settings = (settingsRows && settingsRows[0]) || {};
+  } catch {
+    const settingsRows = await supabaseRest(
+      deps,
+      "settings?select=whatsapp_ai_enabled,store_name,coverage_note,trial_days,whatsapp&id=eq.1&limit=1",
+    ) as Array<JsonRecord>;
+    settings = (settingsRows && settingsRows[0]) || {};
+  }
+  const aiEnabled = settings.whatsapp_ai_enabled !== false;
 
   // Dedupe: claim the message id first; a conflict means already handled.
   try {
@@ -229,20 +289,37 @@ async function handlePrivateAiReply(
     return ignored("duplicate_message");
   }
 
-  const chatRows = await supabaseRest(
-    deps,
-    `whatsapp_ai_chats?select=chat_id,opted_out,reply_times&chat_id=eq.${encodeURIComponent(chatId)}&limit=1`,
-  ) as Array<JsonRecord>;
+  let chatRows: Array<JsonRecord>;
+  try {
+    chatRows = await supabaseRest(
+      deps,
+      `whatsapp_ai_chats?select=chat_id,opted_out,reply_times,out_of_hours_voice_period&chat_id=eq.${encodeURIComponent(chatId)}&limit=1`,
+    ) as Array<JsonRecord>;
+  } catch {
+    chatRows = await supabaseRest(
+      deps,
+      `whatsapp_ai_chats?select=chat_id,opted_out,reply_times&chat_id=eq.${encodeURIComponent(chatId)}&limit=1`,
+    ) as Array<JsonRecord>;
+  }
   const chat = (chatRows && chatRows[0]) || { chat_id: chatId, opted_out: false, reply_times: [] };
   const now = Date.now();
   const replyTimes = (Array.isArray(chat.reply_times) ? chat.reply_times : [])
     .map((t) => Number(t)).filter((t) => Number.isFinite(t) && now - t < 24 * 3600 * 1000);
 
+  let voicePeriod = typeof chat.out_of_hours_voice_period === "string"
+    ? chat.out_of_hours_voice_period : null;
   const saveChat = async (optedOut: boolean, times: number[]) => {
+    const body: JsonRecord = {
+      chat_id: chatId, opted_out: optedOut, reply_times: times,
+      updated_at: new Date(now).toISOString(),
+    };
+    if ("out_of_hours_voice_period" in chat || voicePeriod) {
+      body.out_of_hours_voice_period = voicePeriod;
+    }
     await supabaseRest(deps, "whatsapp_ai_chats?on_conflict=chat_id", {
       method: "POST",
       prefer: "resolution=merge-duplicates,return=minimal",
-      body: { chat_id: chatId, opted_out: optedOut, reply_times: times, updated_at: new Date(now).toISOString() },
+      body,
     });
   };
 
@@ -258,6 +335,37 @@ async function handlePrivateAiReply(
     }
     return ignored("customer_opted_out");
   }
+
+  // Out-of-hours voice: once per customer per out-of-hours period,
+  // private chats only (groups never reach here), never to Mohammed's
+  // own number, and never after the customer opted out with «إيقاف».
+  const ownDigits = String(settings.whatsapp || "").replace(/[^0-9]/g, "");
+  const isOwnChat = Boolean(ownDigits) && chatId === `${ownDigits}@c.us`;
+  const period = settings.whatsapp_out_of_hours_voice_enabled === true && !isOwnChat
+    ? outOfHoursPeriod(now, settings.whatsapp_work_start, settings.whatsapp_work_end)
+    : null;
+  if (period && voicePeriod !== period && !(text && AI_STOP_RE.test(text))) {
+    const voiceUrl = String(settings.whatsapp_out_of_hours_voice_url || "");
+    if (voiceUrl) {
+      const previousPeriod = voicePeriod;
+      voicePeriod = period;
+      try {
+        // Claim the period first so a retry cannot send it twice.
+        await saveChat(false, replyTimes);
+        const sentVoice = await greenSendVoice(deps, chatId, voiceUrl);
+        if (!sentVoice) {
+          voicePeriod = previousPeriod;
+          await saveChat(false, replyTimes).catch(() => {});
+          console.error("out-of-hours voice send failed for", chatId);
+        }
+      } catch (error) {
+        voicePeriod = previousPeriod;
+        console.error("out-of-hours voice error:", error);
+      }
+    }
+  }
+
+  if (!aiEnabled) return ignored("ai_disabled");
 
   const sendAndRecord = async (message: string, optOut = false) => {
     const sent = await greenSend(deps, chatId, message);

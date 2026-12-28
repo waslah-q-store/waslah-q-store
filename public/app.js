@@ -130,7 +130,7 @@ const FONT_FAMILY_VALUES = FONT_FAMILIES.map((font) => font.value);
 function seedDb() {
   const now = '2026-12-14T00:00:00.000Z';
   return {
-    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', whatsappAiEnabled: true, fontScale: 1, fontFamily: DEFAULT_FONT_FAMILY },
+    settings: { storeName: 'متجر وصلة Q', slogan: 'الإنترنت المناسب يبدأ من عندنا!', whatsapp: '', announcement: '', city: '', coverageNote: '', trialDays: '', whatsappAiEnabled: true, outOfHoursVoiceEnabled: true, workStart: '09:00', workEnd: '22:00', fontScale: 1, fontFamily: DEFAULT_FONT_FAMILY },
     products: [
       { id: 1, name: 'STC', operator: 'STC', category: 'router', price: 299, compareAt: null, stock: 10, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
       { id: 2, name: 'Zain', operator: 'Zain', category: 'router', price: 239, compareAt: null, stock: 2, trackStock: true, status: 'published', description: '', features: '', details: '', imageUrl: '', featured: false, sortOrder: 0, createdAt: now, updatedAt: now },
@@ -483,7 +483,7 @@ function rest(table, query = '') {
 // Row mappers: database snake_case <-> UI camelCase
 function mapSettings(r) {
   if (!r) return seedDb().settings;
-  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', whatsappAiEnabled: r.whatsapp_ai_enabled !== false, fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '', companyLogos: r.company_logos || {} };
+  return { storeName: r.store_name || '', slogan: r.slogan || '', whatsapp: r.whatsapp || '', announcement: r.announcement || '', city: r.city || '', coverageNote: r.coverage_note || '', trialDays: r.trial_days || '', whatsappAiEnabled: r.whatsapp_ai_enabled !== false, outOfHoursVoiceEnabled: r.whatsapp_out_of_hours_voice_enabled !== false, workStart: String(r.whatsapp_work_start || '09:00').slice(0,5), workEnd: String(r.whatsapp_work_end || '22:00').slice(0,5), fontScale: normalizeFontScale(r.font_scale), fontFamily: normalizeFontFamily(r.font_family), tickerText: r.ticker_text || '', companyLogos: r.company_logos || {} };
 }
 function mapProduct(r) {
   return { id: r.id, name: r.name, operator: r.operator, category: r.category, price: Number(r.price), compareAt: r.compare_at === null ? null : Number(r.compare_at), stock: r.stock, trackStock: r.track_stock, status: r.status, description: r.description || '', features: r.features || '', details: r.details || '', imageUrl: r.image_url || '', featured: r.featured, sortOrder: r.sort_order, createdAt: r.created_at, updatedAt: r.updated_at };
@@ -1776,6 +1776,9 @@ function adminSettingsHtml(settings) {
       <div class="field full"><label>شريط إعلاني أعلى المتجر</label><input class="input" name="announcement" value="${esc(settings.announcement)}"></div>
       <div class="field full"><label>ملاحظة فحص التغطية</label><textarea class="input" name="coverageNote">${esc(settings.coverageNote)}</textarea></div>
       <div class="field full"><label><input type="checkbox" name="whatsappAiEnabled" value="on" ${settings.whatsappAiEnabled !== false ? 'checked' : ''}> رد AI على واتساب العملاء (تجربة مجانية) — ألغِ التحديد واحفظ لإيقافه فوراً</label></div>
+      <div class="field full"><label><input type="checkbox" name="outOfHoursVoiceEnabled" value="on" ${settings.outOfHoursVoiceEnabled !== false ? 'checked' : ''}> صوت خارج الدوام على واتساب العملاء — يُرسل مرة واحدة لكل عميل خارج ساعات الدوام، ألغِ التحديد واحفظ لإيقافه فوراً</label></div>
+      <div class="field"><label>بداية الدوام (بتوقيت الرياض)</label><input class="input" type="time" name="workStart" value="${esc(settings.workStart || '09:00')}"></div>
+      <div class="field"><label>نهاية الدوام (بتوقيت الرياض)</label><input class="input" type="time" name="workEnd" value="${esc(settings.workEnd || '22:00')}"></div>
       <div class="field full"><label>نص التجربة</label><input class="input" name="trialDays" value="${esc(settings.trialDays)}" placeholder="مثال: تجربة من يومين إلى ثلاثة أيام"></div>
       <fieldset class="field full font-family-field">
         <legend>خط الموقع</legend>
@@ -2787,7 +2790,7 @@ async function submitSettings(event) {
   const payload = {
     store_name: data.storeName, slogan: data.slogan, whatsapp: data.whatsapp,
     announcement: data.announcement, city: data.city,
-    coverage_note: data.coverageNote, trial_days: data.trialDays, whatsapp_ai_enabled: data.whatsappAiEnabled === true,
+    coverage_note: data.coverageNote, trial_days: data.trialDays, whatsapp_ai_enabled: data.whatsappAiEnabled === true, whatsapp_out_of_hours_voice_enabled: data.outOfHoursVoiceEnabled === true, whatsapp_work_start: data.workStart || '09:00', whatsapp_work_end: data.workEnd || '22:00',
     font_scale: fontScale,
     font_family: fontFamily, ticker_text: (data.tickerText||'').slice(0,1000)
   };
@@ -2830,6 +2833,11 @@ async function submitSettings(event) {
       if (/whatsapp_ai_enabled/i.test(message) || /PGRST204/i.test(message)) {
         delete payloadWithoutMissingColumns.whatsapp_ai_enabled;
       }
+      if (/whatsapp_out_of_hours|whatsapp_work/i.test(message) || /PGRST204/i.test(message)) {
+        delete payloadWithoutMissingColumns.whatsapp_out_of_hours_voice_enabled;
+        delete payloadWithoutMissingColumns.whatsapp_work_start;
+        delete payloadWithoutMissingColumns.whatsapp_work_end;
+      }
       await sbFetch(rest('settings', 'id=eq.1'), { method: 'PATCH', auth: true, body: payloadWithoutMissingColumns, prefer: 'return=minimal' });
       const scaleSaved = !missingFontScaleColumn && (missingFontFamilyColumn || !/PGRST204/i.test(message));
       const familySaved = !missingFontFamilyColumn && (missingFontScaleColumn || !/PGRST204/i.test(message));
@@ -2857,7 +2865,7 @@ async function submitSettings(event) {
     const savedSettings = {
       storeName: data.storeName || '', slogan: data.slogan || '', whatsapp: data.whatsapp || '',
       announcement: data.announcement || '', city: data.city || '',
-      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', fontScale, fontFamily
+      coverageNote: data.coverageNote || '', trialDays: data.trialDays || '', whatsappAiEnabled: data.whatsappAiEnabled === true, outOfHoursVoiceEnabled: data.outOfHoursVoiceEnabled === true, workStart: data.workStart || '09:00', workEnd: data.workEnd || '22:00', fontScale, fontFamily
     };
     state.settings = savedSettings;
     if (state.dashboard) state.dashboard.settings = savedSettings;

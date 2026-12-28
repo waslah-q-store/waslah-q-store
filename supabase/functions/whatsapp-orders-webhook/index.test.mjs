@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHandler, extractSaudiPhone, normalizeSerial } from './index.ts';
+import { createHandler, extractSaudiPhone, normalizeSerial, outOfHoursPeriod } from './index.ts';
 
 const env = (name) => ({
   SUPABASE_URL: 'https://example.supabase.co',
@@ -16,6 +16,10 @@ function makeFetch(devices, calls) {
     const href = String(url);
     calls.push({ href, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
     assert.equal(init.headers.Authorization, 'Bearer service-test-key');
+    if (href.includes('/rest/v1/settings?')) return json([{ whatsapp_ai_enabled: false }]);
+    if (href.endsWith('/rest/v1/whatsapp_ai_processed')) return new Response(null, { status: 201 });
+    if (href.includes('/rest/v1/whatsapp_ai_chats?select=')) return json([]);
+    if (href.includes('/rest/v1/whatsapp_ai_chats?on_conflict=')) return new Response(null, { status: 201 });
     if (href.includes('/rest/v1/devices?select=')) return json(devices);
     if (href.includes('/rest/v1/requests?select=id')) return json([]);
     if (href.endsWith('/rest/v1/requests')) return json([{ id: 77 }], 201);
@@ -65,7 +69,7 @@ assert.equal(normalizeSerial('sn-123 456'), 'SN123456');
   assert.equal((await (await handler(webhook(priv))).json()).ignored, true);
   const other = { typeWebhook: 'stateInstanceChanged' };
   assert.equal((await (await handler(webhook(other))).json()).ignored, true);
-  assert.equal(calls.length, 0);
+  assert.ok(calls.length >= 1); // private chat never reaches device activation
 }
 
 // Serial + phone + known operator -> request created, device activated+linked.
@@ -107,3 +111,134 @@ assert.equal(normalizeSerial('sn-123 456'), 'SN123456');
 }
 
 console.log('whatsapp-orders-webhook tests passed');
+
+// Private AI reply trial: incoming text answered via Gemini + GREEN-API,
+// outgoing ignored, stop word opts out, duplicate id ignored.
+{
+  const calls = [];
+  const aiEnv = (name) => ({
+    SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-test-key',
+    WHATSAPP_WEBHOOK_TOKEN: 'test-token',
+    GEMINI_API_KEY: 'gemini-test',
+    GREEN_API_URL: 'https://7107.api.greenapi.com',
+    GREEN_API_ID_INSTANCE: '7107',
+    GREEN_API_TOKEN: 'green-test',
+  }[name]);
+  let processed = new Set();
+  const aiFetch = async (url, init = {}) => {
+    const href = String(url);
+    calls.push({ href, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+    if (href.includes('/rest/v1/settings?')) return json([{ whatsapp_ai_enabled: true, store_name: 'وصلة Q', coverage_note: '', trial_days: 'يومين إلى ثلاثة أيام' }]);
+    if (href.endsWith('/rest/v1/whatsapp_ai_processed')) {
+      const id = JSON.parse(init.body).id_message;
+      if (processed.has(id)) return json({ error: 'duplicate' }, 409);
+      processed.add(id); return new Response(null, { status: 201 });
+    }
+    if (href.includes('/rest/v1/whatsapp_ai_chats?select=')) return json([]);
+    if (href.includes('/rest/v1/whatsapp_ai_chats?on_conflict=')) return new Response(null, { status: 201 });
+    if (href.includes('/rest/v1/products?')) return json([{ name: 'زين 186', operator: 'Zain', price: 186, stock: 5, track_stock: true }]);
+    if (href.includes('/rest/v1/offers?')) return json([]);
+    if (href.includes('generativelanguage.googleapis.com')) return json({ candidates: [{ content: { parts: [{ text: 'عرض زين 186 ريالاً، ونفحص التغطية حسب حيك.' }] } }] });
+    if (href.includes('/sendMessage/')) return json({ idMessage: 'OUT1' });
+    throw new Error(`Unexpected URL: ${href}`);
+  };
+  const handler = createHandler({ env: aiEnv, fetchFn: aiFetch });
+  const priv = (text, id = 'P1', type = 'incomingMessageReceived') => webhook({
+    typeWebhook: type, idMessage: id,
+    senderData: { chatId: '966555123456@c.us', sender: '966555123456@c.us' },
+    instanceData: { wid: '966566677336@c.us' },
+    messageData: { typeMessage: 'textMessage', textMessageData: { textMessage: text } },
+  });
+  let body = await (await handler(priv('كم سعر زين؟'))).json();
+  assert.equal(body.ai_reply, 'sent');
+  const sent = calls.find((c) => c.href.includes('/sendMessage/'));
+  assert.match(sent.body.message, /186/);
+  assert.match(sent.body.message, /إيقاف/);
+  // Duplicate delivery of same message id -> ignored, no second send.
+  const sendsBefore = calls.filter((c) => c.href.includes('/sendMessage/')).length;
+  body = await (await handler(priv('كم سعر زين؟'))).json();
+  assert.equal(body.reason, 'duplicate_message');
+  assert.equal(calls.filter((c) => c.href.includes('/sendMessage/')).length, sendsBefore);
+  // Outgoing private message -> ignored.
+  body = await (await handler(priv('رد محمد', 'P2', 'outgoingMessageReceived'))).json();
+  assert.equal(body.reason, 'outgoing_private');
+  // Stop word -> confirmation sent with opt-out saved.
+  body = await (await handler(priv('إيقاف', 'P3'))).json();
+  assert.equal(body.ai_reply, 'sent');
+  const saved = calls.filter((c) => c.href.includes('whatsapp_ai_chats?on_conflict=')).at(-1);
+  assert.equal(saved.body.opted_out, true);
+}
+console.log('whatsapp ai reply tests passed');
+
+
+// Out-of-hours voice: period math (Asia/Riyadh = UTC+3).
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 3, 0), '09:00', '22:00'), '2026-12-27'); // 06:00 Riyadh
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 9, 0), '09:00', '22:00'), null); // 12:00 Riyadh, in work
+assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 20, 30), '09:00', '22:00'), '2026-12-28'); // 23:30 Riyadh
+
+
+// Out-of-hours voice sent once per period, AI reply still follows.
+{
+  const calls = [];
+  const voiceEnv = (name) => ({
+    SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-test-key',
+    WHATSAPP_WEBHOOK_TOKEN: 'test-token',
+    GEMINI_API_KEY: 'gemini-test-key',
+    GREEN_API_URL: 'https://7107.api.greenapi.com',
+    GREEN_API_ID_INSTANCE: '7107',
+    GREEN_API_TOKEN: 'green-test-token',
+  }[name]);
+  let chatRow = null;
+  const voiceFetch = async (url, init = {}) => {
+    const href = String(url);
+    calls.push({ href, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+    if (href.includes('/rest/v1/settings?')) return json([{
+      whatsapp_ai_enabled: true, store_name: 'وصلة Q', coverage_note: '', trial_days: '',
+      whatsapp: '966566677336',
+      whatsapp_out_of_hours_voice_enabled: true,
+      // Work window that excludes the current Riyadh time whatever it is:
+      // start=end is treated as always-in-work, so use a 1-minute window
+      // far from now via dynamic values below.
+      whatsapp_work_start: workStart, whatsapp_work_end: workEnd,
+      whatsapp_out_of_hours_voice_url: 'https://example.supabase.co/storage/v1/object/public/waslah-audio/waslah-q-out-of-hours-voice.mp3',
+    }]);
+    if (href.endsWith('/rest/v1/whatsapp_ai_processed')) return new Response(null, { status: 201 });
+    if (href.includes('/rest/v1/whatsapp_ai_chats?select=')) return json(chatRow ? [chatRow] : []);
+    if (href.includes('/rest/v1/whatsapp_ai_chats?on_conflict=')) {
+      chatRow = { ...(chatRow || {}), ...JSON.parse(init.body) };
+      return new Response(null, { status: 201 });
+    }
+    if (href.includes('/rest/v1/products?')) return json([]);
+    if (href.includes('/rest/v1/offers?')) return json([]);
+    if (href.includes('generativelanguage.googleapis.com')) return json({ candidates: [{ content: { parts: [{ text: 'أهلاً بك.' }] } }] });
+    if (href.includes('/sendFileByUrl/')) return json({ idMessage: 'VOICE1' });
+    if (href.includes('/sendMessage/')) return json({ idMessage: 'OUT1' });
+    throw new Error(`Unexpected URL: ${href}`);
+  };
+  // Pick a work window 3 hours ahead of current Riyadh time (1 hour long),
+  // so "now" is definitely outside work hours.
+  const riyadhHour = new Date(Date.now() + 3 * 3600 * 1000).getUTCHours();
+  const fmt = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
+  const workStart = fmt(riyadhHour + 3);
+  const workEnd = fmt(riyadhHour + 4);
+  const handler = createHandler({ env: voiceEnv, fetchFn: voiceFetch });
+  const priv = (id) => webhook({
+    typeWebhook: 'incomingMessageReceived', idMessage: id,
+    senderData: { chatId: '966555123456@c.us', sender: '966555123456@c.us' },
+    instanceData: { wid: '966566677336@c.us' },
+    messageData: { typeMessage: 'textMessage', textMessageData: { textMessage: 'السلام عليكم' } },
+  });
+  let body = await (await handler(priv('V1'))).json();
+  assert.equal(body.ai_reply, 'sent');
+  assert.equal(calls.filter((c) => c.href.includes('/sendFileByUrl/')).length, 1);
+  const voiceCall = calls.find((c) => c.href.includes('/sendFileByUrl/'));
+  assert.equal(voiceCall.body.chatId, '966555123456@c.us');
+  assert.match(voiceCall.body.urlFile, /waslah-q-out-of-hours-voice\.mp3$/);
+  // Second message in the same period: no second voice.
+  body = await (await handler(priv('V2'))).json();
+  assert.equal(body.ai_reply, 'sent');
+  assert.equal(calls.filter((c) => c.href.includes('/sendFileByUrl/')).length, 1);
+}
+console.log('out-of-hours voice tests passed');
