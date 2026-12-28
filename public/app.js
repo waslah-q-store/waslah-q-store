@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-header2-1';
+const WASLAH_BUILD_VERSION = '20261228-alqaim-header-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -879,25 +879,26 @@ function bottomNavHtml() {
   const icons = {
     cart: svg('<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/>'),
     offers: svg('<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5z"/><path d="M15.5 8.5 8.5 15.5"/><circle cx="9" cy="9" r=".6" fill="currentColor"/><circle cx="15" cy="15" r=".6" fill="currentColor"/>'),
+    coverage: svg('<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>'),
     orders: svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="M9 11h6M9 15h6"/>'),
     account: svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/>'),
     home: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 21 11h-2.6v9.2h-4.8v-5.6h-3.2v5.6H5.6V11H3z"/></svg>'
   };
-  const item = (view, icon, label) => `
-    <button class="nav-btn ${state.view === view ? 'active' : ''}" data-action="nav" data-view="${view}">
-      <span class="nav-icon">${icon}</span><span class="nav-label">${label}</span>
-      ${view === 'cart' && cartCount() ? `<span class="cart-count">${cartCount()}</span>` : ''}
+  const activeKey = ({ cart:'cart', offers:'offers', request:'coverage', home:'home', myorders:'orders', account:'account' })[state.view] || 'home';
+  const item = (key, attrs, label) => `
+    <button class="nav-btn ${activeKey === key ? 'active' : ''}" data-nav-key="${key}" ${attrs} aria-current="${activeKey === key ? 'page' : 'false'}">
+      <span class="nav-icon">${icons[key]}</span><span class="nav-label">${label}</span>
+      ${key === 'cart' && cartCount() ? `<span class="cart-count">${cartCount()}</span>` : ''}
     </button>`;
-  return `<nav class="bottom-nav" aria-label="التنقل الرئيسي">
-    ${item('cart', icons.cart, 'السلة')}
-    ${item('offers', icons.offers, 'العروض')}
-    <button class="nav-btn ${state.view === 'request' ? 'active' : ''}" data-action="open-request" data-type="coverage"><span class="nav-icon">${svg('<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>')}</span><span class="nav-label">التغطية</span></button>
-    <button class="nav-btn home ${state.view === 'home' ? 'active' : ''}" data-action="nav" data-view="home">
-      <span class="home-circle"><span class="nav-icon">${icons.home}</span></span>
-      <span class="nav-label">الرئيسية</span><span class="home-line"></span>
-    </button>
-    ${item('myorders', icons.orders, 'طلباتي')}
-    <button class="nav-btn ${state.view === 'account' ? 'active' : ''}" data-action="account-menu"><span class="nav-icon">${icons.account}</span><span class="nav-label">حسابي</span></button>
+  return `<nav class="bottom-nav alqaim-nav" aria-label="التنقل الرئيسي">
+    <svg class="nav-wave" preserveAspectRatio="none" aria-hidden="true"><path class="nav-wave-path" d=""/></svg>
+    <span class="nav-bubble" aria-hidden="true"><span class="nav-bubble-icon">${icons[activeKey]}</span></span>
+    ${item('cart', 'data-action="nav" data-view="cart"', 'السلة')}
+    ${item('offers', 'data-action="nav" data-view="offers"', 'العروض')}
+    ${item('coverage', 'data-action="open-request" data-type="coverage"', 'التغطية')}
+    ${item('home', 'data-action="nav" data-view="home"', 'الرئيسية')}
+    ${item('orders', 'data-action="nav" data-view="myorders"', 'طلباتي')}
+    ${item('account', 'data-action="account-menu"', 'حسابي')}
   </nav>`;
 }
 
@@ -1217,7 +1218,7 @@ function companiesHtml(){
  const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6',Devices:'#107c10'};
  const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد',Devices:'🎮'};
  const activeOp=state.view==='company'?(state.company||'STC'):(state.company||'');
- return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;const active=o.value===activeOp;return `<button class="cat-item${active?' active':''}" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}" aria-pressed="${active}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}<span class="cat-curve" aria-hidden="true"><svg viewBox="0 0 76 18" fill="none"><path d="M3 3 Q38 19 73 3" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span></div></section>`;
+ return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row"><svg class="cat-wave" preserveAspectRatio="none" aria-hidden="true"><path class="cat-wave-path" d=""/></svg>${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;const active=o.value===activeOp;return `<button class="cat-item${active?' active':''}" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}" aria-pressed="${active}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
@@ -2137,23 +2138,63 @@ function footerHtml() {
   return `<footer class="footer"><div>${bits}</div><div class="footer-links"><button class="link-btn" data-action="nav" data-view="trust">الثقة والشروط والخصوصية</button><button class="link-btn" data-action="open-request" data-type="coverage">فحص التغطية</button></div></footer>`;
 }
 
+/* Alqaim-style wave: a floating bar whose top edge dips in a smooth
+   concave curve under the selected icon, with the raised circle sitting
+   in the dip; the dip and circle glide together with a light spring. */
+function wavePath(W,H,cx,top,depth,r){
+  const x1=Math.max(8,cx-58),x2=Math.min(W-8,cx+58);
+  return "M "+r+" "+top+" L "+x1+" "+top+
+    " C "+(cx-36)+" "+top+" "+(cx-42)+" "+(top+depth)+" "+cx+" "+(top+depth)+
+    " C "+(cx+42)+" "+(top+depth)+" "+(cx+36)+" "+top+" "+x2+" "+top+
+    " L "+(W-r)+" "+top+" Q "+W+" "+top+" "+W+" "+(top+r)+
+    " L "+W+" "+(H-r)+" Q "+W+" "+H+" "+(W-r)+" "+H+
+    " L "+r+" "+H+" Q 0 "+H+" 0 "+(H-r)+
+    " L 0 "+(top+r)+" Q 0 "+top+" "+r+" "+top+" Z";
+}
+function animateWave(stateKey,draw,target){
+  const prev=typeof state[stateKey]==='number'?state[stateKey]:null;
+  if(prev===null||Math.abs(prev-target)<1){draw(target);state[stateKey]=target;return;}
+  const from=prev,t0=performance.now(),dur=520;
+  const step=t=>{let p=Math.min(1,(t-t0)/dur);
+    const e=1+2.2*Math.pow(p-1,3)+1.2*Math.pow(p-1,2);
+    draw(from+(target-from)*e);
+    if(p<1)requestAnimationFrame(step);else{draw(target);state[stateKey]=target;}};
+  requestAnimationFrame(step);
+}
 function positionCatCurve(){
   const row=document.querySelector('.cat-row');
-  const curve=row&&row.querySelector('.cat-curve');
+  const wave=row&&row.querySelector('.cat-wave');
+  const path=row&&row.querySelector('.cat-wave-path');
   const active=row&&row.querySelector('.cat-item.active');
-  if(!row||!curve)return;
-  if(!active){curve.style.opacity='0';return;}
-  const target=active.offsetLeft+(active.offsetWidth-curve.offsetWidth)/2;
-  const prev=typeof state.catCurveLeft==='number'?state.catCurveLeft:target;
-  curve.style.transition='none';
-  curve.style.transform=`translateX(${prev}px)`;
-  curve.style.opacity='1';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    curve.style.transition='transform .55s cubic-bezier(.22,1.25,.36,1),opacity .25s ease';
-    curve.style.transform=`translateX(${target}px)`;
-  }));
-  state.catCurveLeft=target;
+  if(!row||!wave||!path)return;
+  const W=row.clientWidth,H=row.clientHeight;
+  if(!W||!H)return;
+  wave.setAttribute('viewBox','0 0 '+W+' '+H);
+  const draw=cx=>path.setAttribute('d',wavePath(W,H,cx,30,Math.min(32,H-44),24));
+  if(!active){draw(W/2);state.catWaveCx=null;return;}
+  const target=active.offsetLeft+active.offsetWidth/2;
+  animateWave('catWaveCx',draw,target);
 }
+function positionBottomNavWave(){
+  const nav=document.querySelector('.bottom-nav.alqaim-nav');
+  if(!nav)return;
+  const wave=nav.querySelector('.nav-wave');
+  const path=nav.querySelector('.nav-wave-path');
+  const bubble=nav.querySelector('.nav-bubble');
+  const active=nav.querySelector('.nav-btn.active')||nav.querySelector('.nav-btn[data-nav-key="home"]');
+  if(!wave||!path||!bubble||!active)return;
+  const W=nav.clientWidth,H=nav.clientHeight;
+  if(!W||!H)return;
+  wave.setAttribute('viewBox','0 0 '+W+' '+H);
+  const draw=cx=>{
+    path.setAttribute('d',wavePath(W,H,cx,18,Math.min(30,H-26),24));
+    bubble.style.left=(cx-bubble.offsetWidth/2)+'px';
+  };
+  const target=active.offsetLeft+active.offsetWidth/2;
+  animateWave('navWaveCx',draw,target);
+}
+
+window.addEventListener('resize',()=>{state.catWaveCx=null;state.navWaveCx=null;positionCatCurve();positionBottomNavWave();}); /* alqaimWaveResize */
 function render() {
   document.body.classList.toggle('waslah-admin', state.view === 'admin' || state.authFlow === 'password-setup');
   applyFontScale(state.settings && state.settings.fontScale);
@@ -2189,6 +2230,7 @@ function render() {
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   adjustTickerSpeed();
   positionCatCurve();
+  positionBottomNavWave();
   bindForms();
 }
 
