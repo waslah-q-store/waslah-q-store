@@ -2145,3 +2145,30 @@ html[data-theme="dark"] .cat-item.active .cat-circle.has-logo{
   .ticker-logo{flex-basis:26px;width:26px;height:26px}
   .ticker-fade{width:16px}
 }
+
+/* ===== Smooth ticker (owner report 2026-12-28: icons stutter) =====
+   Recycling window of capsules moved by transform only. Flat surfaces:
+   no per-capsule shadows, no shine overlay, no layered gradients, so
+   iOS Safari composites one small layer at a steady frame rate. */
+.offers-ticker.top-ticker.pro-ticker{
+  background:linear-gradient(90deg,#043d2b,#067a54 50%,#043d2b);
+  box-shadow:none;contain:paint;
+}
+.offers-ticker.top-ticker.pro-ticker::before{display:none}
+.pro-ticker .ticker-track{
+  display:flex;gap:8px;align-items:center;width:max-content;
+  animation:none;will-change:transform;transform:translate3d(0,0,0);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.pro-ticker .ticker-card{
+  box-shadow:none;transition:none;contain:layout style;
+  background:#f2fbf6;
+}
+.pro-ticker .ticker-card:active{transform:none;background:#e2f7e9}
+.pro-ticker .ticker-logo{box-shadow:none;flex:0 0 26px;width:26px;height:26px}
+.pro-ticker .ticker-logo img{width:100%;height:100%;padding:3px}
+.pro-ticker .ticker-note-icon{box-shadow:none}
+html[data-theme="dark"] .pro-ticker .ticker-card{background:#1c1c24;box-shadow:none}
+@media(prefers-reduced-motion:reduce){
+  .pro-ticker .ticker-track{animation:none}
+}

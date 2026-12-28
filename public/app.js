@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-no-compare-1';
+const WASLAH_BUILD_VERSION = '20261228-smooth-ticker-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1260,7 +1260,7 @@ function tickerHtml(){
     const price=priceLabel(pr);
     const logoUrl=companyLogoUrl(pr.operator,logos);
     const logo=logoUrl
-      ? `<img src="${esc(logoUrl)}" alt="شعار ${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}" loading="lazy">`
+      ? `<img src="${esc(logoUrl)}" alt="شعار ${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}" width="26" height="26" loading="eager" decoding="async" draggable="false">`
       : `<span class="ticker-logo-glyph">${glyph[pr.operator]||esc(OPERATOR_LABELS[pr.operator]||pr.operator)}</span>`;
     return `<button type="button" class="ticker-card" style="--ticker-accent:${accents[pr.operator]||'#067a54'};--ticker-pastel:${pastels[pr.operator]||'#e6fcf5'}" data-action="detail-product" data-id="${pr.id}" ${duplicate?'tabindex="-1" aria-hidden="true"':`aria-label="تفاصيل ${esc(pr.name)}"`}>
       <span class="ticker-logo" data-operator="${pr.operator}">${logo}</span>
@@ -1272,30 +1272,87 @@ function tickerHtml(){
   };
   const products=homeOrderedProducts();
   if(!text&&!products.length) return '';
-  const buildCopy=(duplicate)=>{
-    const offers=products.map(pr=>card(pr,duplicate));
-    const sequence=text
-      ? [`<span class="ticker-card ticker-card-note" ${duplicate?'aria-hidden="true"':''}><span class="ticker-note-icon" aria-hidden="true">✦</span><span class="ticker-copy"><span class="ticker-name ticker-note-text">${esc(text)}</span></span></span>`,...offers]
-      : offers;
-    // The track moves rightward (animation-direction:reverse), so new
-    // cards enter from the left in home sequence. Two identical groups
-    // make the -50% loop point exact, with no jump, gap or black strip.
-    return sequence.slice().reverse().join('');
-  };
-  return `<section class="offers-ticker top-ticker pro-ticker" aria-label="شريط العروض المتحرك">
+  const offers=products.map(pr=>card(pr,true));
+  const sequence=text
+    ? [`<span class="ticker-card ticker-card-note" aria-hidden="true"><span class="ticker-note-icon" aria-hidden="true">✦</span><span class="ticker-copy"><span class="ticker-name ticker-note-text">${esc(text)}</span></span></span>`,...offers]
+    : offers;
+  // Smooth ticker (owner report 2026-12-28: icons stutter on iPhone).
+  // The old rail duplicated every offer (~108 capsules, >20,000px wide),
+  // which exceeds iOS composited-layer limits and repaints in tiles.
+  // Now the full sequence lives in a <template> and a small recycling
+  // window renders only the capsules around the viewport, moving with
+  // transform only at a constant px/s. Every offer still passes through.
+  const seqHtml=sequence.join('');
+  let hash=0; for(let i=0;i<seqHtml.length;i++){hash=((hash<<5)-hash+seqHtml.charCodeAt(i))|0;}
+  return `<section class="offers-ticker top-ticker pro-ticker" aria-label="شريط العروض المتحرك" data-ticker-sig="${hash}">
     <div class="ticker-fade ticker-fade-start" aria-hidden="true"></div>
-    <div class="ticker-track"><div class="ticker-group">${buildCopy(false)}</div><div class="ticker-group" aria-hidden="true">${buildCopy(true)}</div></div>
+    <div class="ticker-track" aria-hidden="true"></div>
+    <template class="ticker-template">${seqHtml}</template>
     <div class="ticker-fade ticker-fade-end" aria-hidden="true"></div>
   </section>`;
 }
+let tickerEngine=null;
+function stopTickerEngine(){
+  if(tickerEngine){cancelAnimationFrame(tickerEngine.raf);tickerEngine=null;}
+}
 function adjustTickerSpeed(){
-  const track=document.querySelector('.ticker-track');
-  if(!track) return;
-  requestAnimationFrame(()=>{
-    const distance=track.scrollWidth/2;
-    // Calm, readable pace scaled to the real card rail length.
-    if(distance>0) track.style.animationDuration=`${Math.max(30,distance/52)}s`;
-  });
+  const section=document.querySelector('.pro-ticker');
+  if(!section){stopTickerEngine();return;}
+  if(tickerEngine&&tickerEngine.section===section) return; // preserved node: keep running
+  stopTickerEngine();
+  const track=section.querySelector('.ticker-track');
+  const tpl=section.querySelector('.ticker-template');
+  if(!track||!tpl||!tpl.content.children.length) return;
+  const sources=[...tpl.content.children];
+  const GAP=8, SPEED=52; // px per second, constant
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const engine={section,track,raf:0,x:0,next:0,paused:false,last:0,width:0};
+  tickerEngine=engine;
+  const cardW=el=>el.getBoundingClientRect().width+GAP;
+  function fill(){
+    // Prepend upcoming offers (they enter from the left, as before) until
+    // the window covers the viewport plus a buffer on both sides.
+    let guard=0;
+    while(engine.width<section.clientWidth+560&&guard++<40){
+      const node=sources[engine.next%sources.length].cloneNode(true);
+      engine.next++;
+      track.insertBefore(node,track.firstChild);
+      const w=cardW(node);
+      engine.width+=w; engine.x-=w;
+    }
+  }
+  function recycle(){
+    // Drop capsules that have fully exited on the right.
+    while(track.lastChild&&engine.x+engine.width-cardW(track.lastChild)>section.clientWidth+40){
+      engine.width-=cardW(track.lastChild);
+      track.removeChild(track.lastChild);
+    }
+    fill();
+  }
+  fill();
+  engine.x+=Math.max(0,engine.width-section.clientWidth-240);
+  track.style.transform=`translate3d(${engine.x}px,0,0)`;
+  if(reduced) return;
+  const pause=()=>{engine.paused=true;};
+  const resume=()=>{engine.paused=false;engine.last=0;};
+  section.addEventListener('pointerdown',pause);
+  section.addEventListener('pointerup',resume);
+  section.addEventListener('pointercancel',resume);
+  section.addEventListener('mouseenter',pause);
+  section.addEventListener('mouseleave',resume);
+  section.addEventListener('focusin',pause);
+  section.addEventListener('focusout',resume);
+  function step(now){
+    if(tickerEngine!==engine) return;
+    engine.raf=requestAnimationFrame(step);
+    if(engine.paused||document.hidden){engine.last=now;return;}
+    if(!engine.last){engine.last=now;return;}
+    const dt=Math.min(50,now-engine.last); engine.last=now;
+    engine.x+=SPEED*dt/1000;
+    recycle();
+    track.style.transform=`translate3d(${engine.x}px,0,0)`;
+  }
+  engine.raf=requestAnimationFrame(step);
 }
 function homeGroupRank(pr) {
   const operator = String(pr.operator || '');
@@ -2257,10 +2314,15 @@ function render() {
   else if (state.view === 'compare') main = compareHtml();
   else if (state.view === 'trust') main = trustHtml();
   else if (state.view === 'admin') main = adminHtml();
+  const oldTicker=app.querySelector('.pro-ticker');
   app.innerHTML = `${headerHtml()}${state.view==='home'&&state.mode!=='loading'?tickerHtml():''}<main class="container">${main}</main>
     ${footerHtml()}
     ${compareTrayHtml()}${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
+  const newTicker=app.querySelector('.pro-ticker');
+  if(oldTicker&&newTicker&&oldTicker.dataset.tickerSig===newTicker.dataset.tickerSig){
+    newTicker.replaceWith(oldTicker);
+  }
   adjustTickerSpeed();
   positionCatCurve();
   positionBottomNavWave();
