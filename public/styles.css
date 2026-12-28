@@ -1721,3 +1721,66 @@ body.ai-chat-open .floating{display:none!important}
   .ai-chat-launcher{bottom:calc(146px + env(safe-area-inset-bottom))!important}
   .compare-tray{bottom:calc(82px + env(safe-area-inset-bottom))}
 }
+
+/* ===== Tidy white header + animated section curve (owner request 2026-12-28) =====
+   Back to the simple header he liked: one calm white row (logo, city, two small
+   icons), a neat search bar under it, and a curved indicator that glides
+   under the selected section icon. Top-5 improvements stay untouched. */
+.ref-header{background:#fff!important;border-bottom:1px solid #edf1ee;box-shadow:0 1px 0 rgba(16,42,67,.02)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ref-header .header-inner{padding-top:8px;padding-bottom:8px;gap:8px}
+.ref-header .brand{gap:8px;flex:0 1 auto}
+.ref-header .brand-mark{width:38px;height:38px;flex-basis:38px;border-radius:11px;font-size:calc(20px * var(--font-scale,1));box-shadow:none}
+.ref-header .logo{font-size:calc(17px * var(--font-scale,1));line-height:1.25}
+.ref-header .slogan{font-size:calc(10px * var(--font-scale,1));color:#8a94a6}
+.ref-header .header-actions{gap:6px;flex:0 0 auto}
+.ref-header .theme-toggle,.ref-header .header-bell{
+  width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;
+  background:#f3f6f4!important;border:1px solid #e7ede9!important;box-shadow:none!important;
+  color:#334155;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.ref-header .header-bell svg{width:20px;height:20px;filter:none}
+.ref-header .header-bell::after{top:6px;inset-inline-end:7px;width:7px;height:7px}
+.ref-header .city-chip{
+  height:36px;padding:0 11px;gap:4px;background:#f3f6f4!important;
+  border:1px solid #e7ede9!important;box-shadow:none!important;
+  font-size:calc(11.5px * var(--font-scale,1));font-weight:800;color:#334155;max-width:112px}
+.ref-header .city-chip svg{width:15px;height:15px;filter:none;flex:none}
+.ref-header .city-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ref-header .header-btn{min-height:36px;padding:5px 11px;font-size:calc(11.5px * var(--font-scale,1));box-shadow:none}
+@media(max-width:560px){.ref-header .slogan{display:none}}
+@media(max-width:359px){
+  .ref-header .brand-mark{width:34px;height:34px;flex-basis:34px}
+  .ref-header .logo{font-size:calc(15px * var(--font-scale,1))}
+  .ref-header .city-chip{max-width:86px;padding:0 8px}
+}
+/* Neat search bar right under the header */
+.ref-search{margin:10px 0 12px;padding:5px 6px;border-radius:14px;border:1px solid #e6ebe8;box-shadow:none;background:#fff}
+.ref-search input{font-size:calc(13px * var(--font-scale,1));padding:7px 2px}
+.ref-search-icon{width:32px;height:32px;background:#eef7f2;border:0;box-shadow:none;color:#067a54}
+.ref-search-icon svg{width:18px;height:18px;filter:none}
+.ref-search-filter{width:36px;height:36px;border-radius:10px;background:#eef7f2!important;border:0!important;box-shadow:none}
+.ref-search-filter svg{width:19px;height:19px;filter:none}
+/* Section icons: selected one lifts, curved indicator glides underneath */
+.ref-cats{margin-top:14px}
+.cat-row{position:relative;padding:2px 2px 24px;scrollbar-width:none}
+.cat-item{position:relative;transition:transform .35s cubic-bezier(.22,1.25,.36,1)}
+.cat-item .cat-circle{transition:box-shadow .3s ease,transform .35s cubic-bezier(.22,1.25,.36,1)}
+.cat-item.active{transform:translateY(-3px)}
+.cat-item.active .cat-circle{box-shadow:0 0 0 2.5px #0a9d6c,0 10px 20px rgba(10,157,108,.28)}
+.cat-item.active .cat-label{color:#067a54;font-weight:900}
+.cat-curve{
+  position:absolute;bottom:2px;left:0;width:76px;height:18px;color:#0a9d6c;
+  opacity:0;pointer-events:none;will-change:transform;
+  filter:drop-shadow(0 3px 5px rgba(10,157,108,.35))}
+.cat-curve svg{display:block;width:76px;height:18px;overflow:visible}
+@media(prefers-reduced-motion:reduce){.cat-item,.cat-item .cat-circle{transition:none}}
+/* Bottom nav: all six items on one row (top-5 added coverage) */
+.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+.bottom-nav .nav-btn{min-width:0}
+.bottom-nav .nav-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-theme="dark"] .ref-header{background:rgba(5,5,7,.97)!important;border-bottom-color:#1c1c22}
+html[data-theme="dark"] .ref-header .theme-toggle,html[data-theme="dark"] .ref-header .header-bell,
+html[data-theme="dark"] .ref-header .city-chip{background:#141419!important;border-color:#26262e!important;color:#fff}
+html[data-theme="dark"] .ref-search{background:#141419;border-color:#26262e}
+html[data-theme="dark"] .cat-curve{color:#ff6b5e;filter:drop-shadow(0 3px 5px rgba(255,77,77,.4))}
+html[data-theme="dark"] .cat-item.active .cat-circle{box-shadow:0 0 0 2.5px #ff4d4d,0 10px 20px rgba(255,77,77,.3)}
+html[data-theme="dark"] .cat-item.active .cat-label{color:#ff8a7a}

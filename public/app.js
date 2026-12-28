@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261228-top5-1';
+const WASLAH_BUILD_VERSION = '20261228-header2-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -1216,12 +1216,13 @@ function companiesHtml(){
  const pastels={STC:'#efe7ff',Mobily:'#e3f0ff',Zain:'#ffe7f1',Salam:'#e2f7e9',Netflix:'#ffe3e3',Shahid:'#e6ecff',Devices:'#e2f7e9'};
  const ink={STC:'#6d28d9',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6',Devices:'#107c10'};
  const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد',Devices:'🎮'};
- return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;return `<button class="cat-item" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}</div></section>`;
+ const activeOp=state.view==='company'?(state.company||'STC'):(state.company||'');
+ return `<section class="section ref-cats" aria-label="الأقسام"><div class="cat-row">${ops.map(o=>{const count=state.products.filter(pr=>pr.operator===o.value&&customerVisible(pr)).length;const active=o.value===activeOp;return `<button class="cat-item${active?' active':''}" data-action="open-company" data-company="${o.value}" aria-label="قسم ${esc(o.label)}" aria-pressed="${active}"><span class="cat-circle" style="background:${pastels[o.value]||'#eef2f1'};color:${ink[o.value]||'#067a54'}">${logos[o.value]?`<img src="${esc(logos[o.value])}" alt="${esc(o.label)}">`:`<span class="cat-glyph">${glyph[o.value]||esc(o.label)}</span>`}</span><span class="cat-label">${esc(o.label)}</span>${count?`<span class="cat-count">${count} ${count===1?'عرض':'عروض'}</span>`:''}</button>`}).join('')}<span class="cat-curve" aria-hidden="true"><svg viewBox="0 0 76 18" fill="none"><path d="M3 3 Q38 19 73 3" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span></div></section>`;
 }
 function companyHtml(){
  const op=state.company||'STC'; const label=OPERATOR_LABELS[op]||op;
  const products=state.products.filter(pr=>pr.operator===op&&customerVisible(pr));
- return `<div class="back-row"><button class="btn" data-action="back">← الرجوع إلى الأقسام</button></div>
+ return `${companiesHtml()}<div class="back-row"><button class="btn" data-action="back">← الرجوع إلى الأقسام</button></div>
  <section class="section"><div class="section-head"><div><h2>${label}</h2><p class="sub">عروض ${label}</p></div></div>
  ${products.length?`<div class="grid company-grid">${products.map(productCard).join('')}</div>`:'<div class="empty">لا توجد عروض حالياً في هذا القسم.</div>'}</section>`;
 }
@@ -2136,6 +2137,23 @@ function footerHtml() {
   return `<footer class="footer"><div>${bits}</div><div class="footer-links"><button class="link-btn" data-action="nav" data-view="trust">الثقة والشروط والخصوصية</button><button class="link-btn" data-action="open-request" data-type="coverage">فحص التغطية</button></div></footer>`;
 }
 
+function positionCatCurve(){
+  const row=document.querySelector('.cat-row');
+  const curve=row&&row.querySelector('.cat-curve');
+  const active=row&&row.querySelector('.cat-item.active');
+  if(!row||!curve)return;
+  if(!active){curve.style.opacity='0';return;}
+  const target=active.offsetLeft+(active.offsetWidth-curve.offsetWidth)/2;
+  const prev=typeof state.catCurveLeft==='number'?state.catCurveLeft:target;
+  curve.style.transition='none';
+  curve.style.transform=`translateX(${prev}px)`;
+  curve.style.opacity='1';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    curve.style.transition='transform .55s cubic-bezier(.22,1.25,.36,1),opacity .25s ease';
+    curve.style.transform=`translateX(${target}px)`;
+  }));
+  state.catCurveLeft=target;
+}
 function render() {
   document.body.classList.toggle('waslah-admin', state.view === 'admin' || state.authFlow === 'password-setup');
   applyFontScale(state.settings && state.settings.fontScale);
@@ -2170,6 +2188,7 @@ function render() {
     ${compareTrayHtml()}${floatingHtml()}${aiChatHtml()}${accountDrawerHtml()}${welcomeHtml()}${bottomNavHtml()}`;
   document.body.classList.toggle('ai-chat-open', Boolean(state.aiChat.open && aiChatEligible()));
   adjustTickerSpeed();
+  positionCatCurve();
   bindForms();
 }
 
