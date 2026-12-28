@@ -106,18 +106,6 @@ create policy waslah_audio_public_read on storage.objects
   for select to anon, authenticated
   using (bucket_id = 'waslah-audio');
 
--- سياسة رفع مؤقتة لملف الصوت وحده، تُحذف مباشرة بعد الرفع.
-drop policy if exists waslah_audio_temp_upload on storage.objects;
-create policy waslah_audio_temp_upload on storage.objects
-  for insert to anon, authenticated
-  with check (bucket_id = 'waslah-audio' and name = 'waslah-q-out-of-hours-voice.mp3');
-create policy waslah_audio_temp_update on storage.objects
-  for update to anon, authenticated
-  using (bucket_id = 'waslah-audio' and name = 'waslah-q-out-of-hours-voice.mp3')
-  with check (bucket_id = 'waslah-audio' and name = 'waslah-q-out-of-hours-voice.mp3');
-
-update public.settings set whatsapp_out_of_hours_test_requested = true where id = 1;
-
 notify pgrst, 'reload schema';
 
 -- ساعات إرسال الصوت كما حددها محمد: 6:00 صباحاً إلى 12:00 ظهراً (الرياض).

@@ -192,6 +192,7 @@ assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 2, 59), '06:00', '12:00'), 
     GREEN_API_TOKEN: 'green-test-token',
   }[name]);
   let chatRow = null;
+  const processedIds = new Set();
   const voiceFetch = async (url, init = {}) => {
     const href = String(url);
     calls.push({ href, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
@@ -203,7 +204,11 @@ assert.equal(outOfHoursPeriod(Date.UTC(2026, 11, 28, 2, 59), '06:00', '12:00'), 
       whatsapp_work_start: workStart, whatsapp_work_end: workEnd,
       whatsapp_out_of_hours_voice_url: 'https://example.supabase.co/storage/v1/object/public/waslah-audio/waslah-q-out-of-hours-voice.mp3',
     }]);
-    if (href.endsWith('/rest/v1/whatsapp_ai_processed')) return new Response(null, { status: 201 });
+    if (href.endsWith('/rest/v1/whatsapp_ai_processed')) {
+      const id = JSON.parse(init.body).id_message;
+      if (processedIds.has(id)) return json({ error: 'duplicate' }, 409);
+      processedIds.add(id); return new Response(null, { status: 201 });
+    }
     if (href.includes('/rest/v1/whatsapp_ai_chats?select=')) return json(chatRow ? [chatRow] : []);
     if (href.includes('/rest/v1/whatsapp_ai_chats?on_conflict=')) {
       chatRow = { ...(chatRow || {}), ...JSON.parse(init.body) };
