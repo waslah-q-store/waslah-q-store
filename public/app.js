@@ -1228,29 +1228,54 @@ function companyHtml(){
 }
 function tickerHtml(){
   const text=((state.settings&&state.settings.tickerText)||'').trim();
-  // Every offer shown on the home page, in the exact home sequence
-  // (5G, then fiber, then Netflix, then Shahid). A custom dashboard text,
-  // when set, leads the sequence instead of replacing the offers.
-  // Each offer is plain elegant text on the strip: a dot in the operator
-  // colour, the offer name, then its price in the same accent colour.
-  const accents={STC:'#c084fc',Mobily:'#38bdf8',Zain:'#4ade80',Salam:'#2dd4bf',Netflix:'#ff6b6b',Shahid:'#60a5fa',Devices:'#a3e635'};
-  const offers=homeOrderedProducts().map(pr=>`<span class="ticker-item" style="--ticker-accent:${accents[pr.operator]||'#ffd166'}"><span class="ticker-dot"></span><span class="ticker-name">${esc(pr.name)}</span><span class="ticker-sep">•</span><span class="ticker-price">${esc(money(pr.price))}</span></span>`);
-  const sequence=text?[`<span class="ticker-item ticker-item-note"><span class="ticker-dot"></span><span class="ticker-name">${esc(text)}</span></span>`,...offers]:offers;
-  if(!sequence.length) return '';
-  // The track moves rightward (animation-direction:reverse), so new items
-  // enter from the left. Each copy is therefore laid out in reverse DOM
-  // order: items enter first-to-last, and reading the visible strip
-  // right-to-left (Arabic) follows the same sequence. Two identical
-  // groups make the -50% loop point exact, with no jump or gap.
-  const copy=sequence.slice().reverse().join('');
-  return `<div class="offers-ticker top-ticker" aria-label="شريط العروض"><div class="ticker-track"><div class="ticker-group">${copy}</div><div class="ticker-group" aria-hidden="true">${copy}</div></div></div>`;
+  // Professional offers rail (owner request 2026-12-28): every eligible
+  // home offer as an elegant glass card with the company logo, live price
+  // label and a details action. A custom dashboard text, when set, leads
+  // the sequence as a highlighted note card instead of replacing offers.
+  const accents={STC:'#7c3aed',Mobily:'#0b63c4',Zain:'#c2185b',Salam:'#067a54',Netflix:'#e50914',Shahid:'#2743a6',Devices:'#107c10'};
+  const pastels={STC:'#efe7ff',Mobily:'#e3f0ff',Zain:'#ffe7f1',Salam:'#e2f7e9',Netflix:'#ffe3e3',Shahid:'#e6ecff',Devices:'#e2f7e9'};
+  const glyph={STC:'stc',Mobily:'م',Zain:'zain',Salam:'سلام',Netflix:'N',Shahid:'شاهد',Devices:'🎮'};
+  const logos=(state.settings&&state.settings.companyLogos)||{};
+  const card=(pr,duplicate)=>{
+    const price=priceLabel(pr);
+    const logo=logos[pr.operator]
+      ? `<img src="${esc(logos[pr.operator])}" alt="${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}" loading="lazy">`
+      : `<span class="ticker-logo-glyph">${glyph[pr.operator]||esc(OPERATOR_LABELS[pr.operator]||pr.operator)}</span>`;
+    return `<button type="button" class="ticker-card" style="--ticker-accent:${accents[pr.operator]||'#067a54'};--ticker-pastel:${pastels[pr.operator]||'#e6fcf5'}" data-action="detail-product" data-id="${pr.id}" ${duplicate?'tabindex="-1" aria-hidden="true"':`aria-label="تفاصيل ${esc(pr.name)}"`}>
+      <span class="ticker-logo">${logo}</span>
+      <span class="ticker-copy">
+        <span class="ticker-operator">${esc(OPERATOR_LABELS[pr.operator]||pr.operator)}</span>
+        <span class="ticker-name">${esc(pr.name)}</span>
+        <span class="ticker-price">${esc(price.main)}${price.sub?`<small>${esc(price.sub)}</small>`:''}</span>
+      </span>
+      <span class="ticker-cta">التفاصيل<span aria-hidden="true">‹</span></span>
+    </button>`;
+  };
+  const products=homeOrderedProducts();
+  if(!text&&!products.length) return '';
+  const buildCopy=(duplicate)=>{
+    const offers=products.map(pr=>card(pr,duplicate));
+    const sequence=text
+      ? [`<span class="ticker-card ticker-card-note" ${duplicate?'aria-hidden="true"':''}><span class="ticker-note-icon" aria-hidden="true">✦</span><span class="ticker-copy"><span class="ticker-operator">وصلة Q</span><span class="ticker-name ticker-note-text">${esc(text)}</span></span></span>`,...offers]
+      : offers;
+    // The track moves rightward (animation-direction:reverse), so new
+    // cards enter from the left in home sequence. Two identical groups
+    // make the -50% loop point exact, with no jump, gap or black strip.
+    return sequence.slice().reverse().join('');
+  };
+  return `<section class="offers-ticker top-ticker pro-ticker" aria-label="شريط العروض المتحرك">
+    <div class="ticker-fade ticker-fade-start" aria-hidden="true"></div>
+    <div class="ticker-track"><div class="ticker-group">${buildCopy(false)}</div><div class="ticker-group" aria-hidden="true">${buildCopy(true)}</div></div>
+    <div class="ticker-fade ticker-fade-end" aria-hidden="true"></div>
+  </section>`;
 }
 function adjustTickerSpeed(){
   const track=document.querySelector('.ticker-track');
   if(!track) return;
   requestAnimationFrame(()=>{
     const distance=track.scrollWidth/2;
-    if(distance>0) track.style.animationDuration=`${Math.max(24,distance/45)}s`;
+    // Calm, readable pace scaled to the real card rail length.
+    if(distance>0) track.style.animationDuration=`${Math.max(30,distance/52)}s`;
   });
 }
 function homeGroupRank(pr) {
