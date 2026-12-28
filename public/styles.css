@@ -1703,6 +1703,7 @@ body.ai-chat-open .floating{display:none!important}
 .card-media img,.detail-media img{object-fit:contain;background:linear-gradient(145deg,#f4fbf8,#eef6ff)}
 .cat-circle img{object-fit:contain;padding:6px;box-sizing:border-box;background:#fff}
 .footer-links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.footer-copyright{margin-top:6px;font-size:12px;line-height:1.7}
 @media(max-width:680px){
     .bottom-nav{padding:5px 4px}
   .nav-btn{font-size:calc(9.5px * var(--font-scale,1));min-height:44px}

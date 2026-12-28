@@ -14,7 +14,7 @@
 // visit, not only for push) additionally serves navigations and shell assets
 // network-first where the browser supports it (Safari/PWA); the version
 // check covers in-app webviews that have no service worker support.
-const WASLAH_BUILD_VERSION = '20261229-shiny-icon-1';
+const WASLAH_BUILD_VERSION = '20261229-no-phone-copyright-1';
 (function waslahSelfUpdate() {
   try {
     const params = new URLSearchParams(location.search);
@@ -863,7 +863,7 @@ function headerHtml() {
     <header class="header ref-header">
       <div class="header-inner">
         <button class="brand" data-action="nav" data-view="home" aria-label="الرئيسية">
-          <img class="brand-mark" src="public/assets/waslah-q-icon.svg?v=20261229-shiny-icon-1" alt="" aria-hidden="true">
+          <img class="brand-mark" src="public/assets/waslah-q-icon.svg?v=20261229-no-phone-copyright-1" alt="" aria-hidden="true">
           <span class="brand-text">
             <span class="logo">${storeName}</span>
             <span class="slogan">${esc(s.slogan || '')}</span>
@@ -2230,13 +2230,11 @@ async function sendPushNotification(){
 
 function trustHtml() {
   const t = state.settings.trust || {};
-  const wa = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
   const rows = [
     ['السجل التجاري', t.commercialRegister],
     ['الرقم الضريبي', t.taxNumber],
     ['العنوان', t.address || state.settings.city],
-    ['صفة المتجر', t.storeRole],
-    ['رقم التواصل واتساب', wa ? customerPhoneDisplay(wa) : '']
+    ['صفة المتجر', t.storeRole]
   ].filter(([, v]) => v);
   return `<div class="back-row"><button class="btn" data-action="back">← رجوع</button></div>
   <section class="section"><div class="section-head"><div><h2>الثقة والشروط</h2><p class="sub">${esc(state.settings.storeName || 'متجر وصلة Q')}</p></div></div>
@@ -2250,16 +2248,14 @@ function trustHtml() {
 }
 function footerHtml() {
   const t = state.settings.trust || {};
-  const wa = String(state.settings.whatsapp || '').replace(/[^0-9]/g, '');
   const bits = [
     esc(state.settings.storeName || 'متجر وصلة Q'),
     state.settings.slogan ? esc(state.settings.slogan) : '',
     t.commercialRegister ? `سجل تجاري: ${esc(t.commercialRegister)}` : '',
     t.taxNumber ? `رقم ضريبي: ${esc(t.taxNumber)}` : '',
-    (t.address || state.settings.city) ? esc(t.address || state.settings.city) : '',
-    wa ? `واتساب: <span dir="ltr">${esc(customerPhoneDisplay(wa))}</span>` : ''
+    (t.address || state.settings.city) ? esc(t.address || state.settings.city) : ''
   ].filter(Boolean).join(' · ');
-  return `<footer class="footer"><div>${bits}</div><div class="footer-links"><button class="link-btn" data-action="nav" data-view="trust">الثقة والشروط والخصوصية</button><button class="link-btn" data-action="open-request" data-type="coverage">فحص التغطية</button></div></footer>`;
+  return `<footer class="footer"><div>${bits}</div><div class="footer-links"><button class="link-btn" data-action="nav" data-view="trust">الثقة والشروط والخصوصية</button><button class="link-btn" data-action="open-request" data-type="coverage">فحص التغطية</button></div><div class="footer-copyright">جميع الحقوق محفوظة لدى متجر وصلة Q © 2026</div></footer>`;
 }
 
 /* Alqaim-style wave: a floating bar whose top edge dips in a smooth
